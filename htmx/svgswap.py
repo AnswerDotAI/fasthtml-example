@@ -7,8 +7,7 @@ def get_circle(val):
     if val: return G(hx_swap_oob='true', id='cts')(
         Circle(r=45, cx=50, cy=50, fill='red'),
         Circle(r=25, cx=70, cy=70, fill='green'))
-    return Circle(id='cts', cx=50, cy=50, r=20, fill='blue',
-        hx_swap_oob='true', hx_get=foo, hx_swap='outerHTML')
+    return Circle(id='cts', cx=50, cy=50, r=20, fill='blue', hx_swap_oob='true', hx_get=foo, hx_swap='outerHTML')
 
 def get_btn(val):
     txt = 'Blue' if val else 'Multi',

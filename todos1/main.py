@@ -1,8 +1,7 @@
 from fasthtml.common import *
 from fasthtml.pico import *
 
-app,rt,todos,Todo = fast_app('data/todos.db',
-    id=int, title=str, done=bool, pk='id')
+app,rt,todos,Todo = fast_app('data/todos.db', id=int, title=str, done=bool, pk='id')
 
 id_curr = 'current-todo'
 def tid(id): return f'todo-{id}'
@@ -19,9 +18,8 @@ def mk_input(**kw): return Input(id="new-title", name="title", placeholder="New 
 @rt("/")
 def get():
     add = Form(Group(mk_input(), Button("Add")),
-               hx_post="/", target_id='todo-list', hx_swap="beforeend")
-    card = Card(Ul(*todos(), id='todo-list'),
-                header=add, footer=Div(id=id_curr)),
+        hx_post="/", target_id='todo-list', hx_swap="beforeend")
+    card = Card(Ul(*todos(), id='todo-list'), header=add, footer=Div(id=id_curr)),
     return Titled('Todo list', card)
 
 @rt("/todos/{id}")
@@ -45,8 +43,7 @@ def put(todo: Todo): return todos.upsert(todo), clear(id_curr)
 @rt("/todos/{id}")
 def get(id:int):
     todo = todos.get(id)
-    btn = Button('delete', hx_delete=f'/todos/{todo.id}',
-                 target_id=tid(todo.id), hx_swap="outerHTML swapEmpty:true")
+    btn = Button('delete', hx_delete=f'/todos/{todo.id}', target_id=tid(todo.id), hx_swap="outerHTML swapEmpty:true")
     return Div(Div(todo.title), btn)
 
 serve()

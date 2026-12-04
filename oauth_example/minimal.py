@@ -7,8 +7,7 @@ redirect_uri = "http://localhost:5001/redirect"
 app,rt = fast_app()
 
 @rt
-def index():
-    return P("Login link: ", A("click here", href=client.login_link(redirect_uri)))
+def index(): return P("Login link: ", A("click here", href=client.login_link(redirect_uri)))
 
 @rt
 def redirect(request, code:str):

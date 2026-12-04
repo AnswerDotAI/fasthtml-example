@@ -11,8 +11,7 @@ def ContextMenuItem(label, shortcut, action):
                 me('#context-menu').styles({{display: 'none'}});
             }})
         """),
-        style="padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;",
-    )
+        style="padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;")
 
 def ContextMenu():
     return Div(
@@ -56,5 +55,4 @@ def ContextMenu():
             }
         """),
         id="context-menu",
-        style="display: none; position: absolute; background: white; border: 1px solid #ccc; box-shadow: 2px 2px 5px rgba(0,0,0,0.1);",
-    )
+        style="display: none; position: absolute; background: white; border: 1px solid #ccc; box-shadow: 2px 2px 5px rgba(0,0,0,0.1);")

@@ -38,8 +38,8 @@ class MiniTerm:
         if self.fd: os.write(self.fd, msg.encode())
 
 hdrs = (Script(src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js", type="module"),
-        Script(src="/static/terminal.js", type="module"),
-        Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css"))
+    Script(src="/static/terminal.js", type="module"),
+    Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css"))
 
 app, rt = fast_app(hdrs=hdrs,routes=(Mount('/static', StaticFiles(directory=f'./static')),))
 
@@ -50,15 +50,14 @@ async def on_disconn(*_): term.stop()
 async def on_message(msg:str='', cols:int=0, rows:int=0):
     'Write incoming message to existing PTY, then read from it.'
     if msg: term.write(msg)
-    elif cols and term.fd:
-        fcntl.ioctl(term.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+    elif cols and term.fd: fcntl.ioctl(term.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
 
 @rt
 def index():
     global term
     term = MiniTerm()
     card = Card(Div(id='terminal', cls="w-full h-[600px] bg-black text-white"),
-                header=H4("Web Terminal"), cls="mt-6")
+        header=H4("Web Terminal"), cls="mt-6")
     return Title("Terminal Demo"), *hdrs, card
 
 serve()

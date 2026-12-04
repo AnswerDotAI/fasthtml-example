@@ -1,7 +1,6 @@
 from fasthtml.common import *
 from fasthtml.pico import *
-import asyncio
-import sys
+import asyncio, sys
 
 if __name__ == "__main__": sys.exit("Run this app with `uvicorn main:app`")
 
@@ -21,7 +20,7 @@ app = FastHTML(hdrs=(picolink, gridlink, css), exts='ws')
 rt = app.route
 
 game_state = {'running': False, 'grid': [[0 for _ in range(20)] for _ in range(20)]}
-def update_grid(grid: list[list[int]]) -> list[list[int]]:
+def update_grid(grid: list[list]) -> list[list]:
     new_grid = [[0 for _ in range(20)] for _ in range(20)]
     def count_neighbors(x, y):
         directions = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]

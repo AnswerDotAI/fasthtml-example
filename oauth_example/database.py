@@ -4,13 +4,11 @@ from fasthtml.oauth import GitHubAppClient, redir_url
 # # Set up a database
 db = database('data/user_counts.db')
 user_counts = db.t.user_counts
-if user_counts not in db.t:
-    user_counts.create(dict(name=str, count=int), pk='name')
+if user_counts not in db.t: user_counts.create(dict(name=str, count=int), pk='name')
 Count = user_counts.dataclass()
 
 # Auth client setup for GitHub
-client = GitHubAppClient(os.getenv("AUTH_CLIENT_ID"), 
-                         os.getenv("AUTH_CLIENT_SECRET"))
+client = GitHubAppClient(os.getenv("AUTH_CLIENT_ID"), os.getenv("AUTH_CLIENT_SECRET"))
 redir_path = "/auth_redirect"
 
 
@@ -36,8 +34,7 @@ def home(auth):
         P("Count demo"),
         P(f"Count: ", Span(user_counts[auth].count, id='count')),
         Button('Increment', hx_get='/increment', hx_target='#count'),
-        P(A('Logout', href='/logout'))  # Link to log out,
-    )
+        P(A('Logout', href='/logout'))) # Link to log out
 
 @app.get('/increment')
 def increment(auth):
@@ -49,8 +46,7 @@ def increment(auth):
 @app.get('/login')
 def login(request):
     redir = redir_url(request, redir_path)
-    return Div(P("You are not logged in."), 
-               A('Log in with GitHub', href=client.login_link(redir)))
+    return Div(P("You are not logged in."), A('Log in with GitHub', href=client.login_link(redir)))
 
 # To log out, we just remove the user_id from the session.
 @app.get('/logout')
@@ -81,8 +77,7 @@ def auth_redirect(code: str, request, session, state: str = None):
         session['user_id'] = user_id
 
         # We also add the user in the database, if they are not already there.
-        if user_id not in user_counts:
-            user_counts.insert(name=user_id, count=0)
+        if user_id not in user_counts: user_counts.insert(name=user_id, count=0)
 
         # Redirect to the homepage
         return RedirectResponse('/', status_code=303)

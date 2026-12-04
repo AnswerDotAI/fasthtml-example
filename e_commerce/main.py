@@ -50,7 +50,7 @@ def dashboard(sess):
     otp = sapi.one_time_payment('100 Credits', 10_00, url, url, customer_email=user.email)
 
     return Titled('Dashboard', A('Logout', href='/logout'), P(f'Welcome back {user.email}'), 
-                  P(f'You have {db.credits(user.id)} credits'), A('Buy Credits', href=otp.url, cls='uk-btn'))
+        P(f'You have {db.credits(user.id)} credits'), A('Buy Credits', href=otp.url, cls='uk-btn'))
 
 @rt
 async def webhook(req):
@@ -58,8 +58,7 @@ async def webhook(req):
     payload = await req.body()
 
     # need to verify the request came from stripe
-    try: event = stripe.Webhook.construct_event(payload, req.headers.get('stripe-signature'),
-                                                os.environ['STRIPE_WEBHOOK_SECRET'])
+    try: event = stripe.Webhook.construct_event(payload, req.headers.get('stripe-signature'), os.environ['STRIPE_WEBHOOK_SECRET'])
     except Exception as e: return Response("Webhook error", status_code=400)
 
     if event.type == 'checkout.session.completed':

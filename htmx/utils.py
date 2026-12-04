@@ -1,5 +1,4 @@
 from fasthtml.common import *
-from uuid import uuid4
 from string import Formatter
 
 def extract_names(s): return [o for _,o,_,_ in Formatter().parse(s) if o is not None]
@@ -20,8 +19,7 @@ class RsJs:
     @property
     def d(self): return {self.data(): True}
 
-    def __call__(self, code):
-        return Script(f'proc_htmx("[{self.data()}]", el => {{ {self.expand(code)} }})')
+    def __call__(self, code): return Script(f'proc_htmx("[{self.data()}]", el => {{ {self.expand(code)} }})')
 
 class Component(FT):
     def __str__(self): return f"document.getElementById('{self.id}')"

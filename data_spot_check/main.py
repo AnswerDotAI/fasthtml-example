@@ -23,8 +23,7 @@ print("Data loaded. Sources:", set([s.source for s in samples()]))
 
 # Store ratings done via this app
 ratings = db.t.ratings
-if ratings not in db.t:
-    ratings.create(id=int, sample_id=str, rating=str, rater=str, pk='id')
+if ratings not in db.t: ratings.create(id=int, sample_id=str, rating=str, rater=str, pk='id')
 
 # The app
 app = FastHTML(hdrs=(picolink,))
@@ -33,9 +32,9 @@ app = FastHTML(hdrs=(picolink,))
 @app.get("/")
 def home():
     return Title('Home'), Main(H1('Welcome to the home page!'), 
-                               P("Click this link to start rating data.", A("Rate", href="/rate")),
-                               P("You can get the ratings here:", A("Download", href="/download_db")),
-                               cls='container')
+        P("Click this link to start rating data.", A("Rate", href="/rate")),
+        P("You can get the ratings here:", A("Download", href="/download_db")),
+        cls='container')
 
 @app.get("/download_db")
 def download_db():
@@ -63,8 +62,7 @@ def rate(session):
             "Select a label:",
             A('Good', href=f"/rate/{sample.id}/good"),
             A('Ok', href=f"/rate/{sample.id}/ok"),
-            A('Bad', href=f"/rate/{sample.id}/bad"),
-        ), 
+            A('Bad', href=f"/rate/{sample.id}/bad")),
         Br(), P(sample.text), cls='container')
 
 @app.get("/rate/{id}/{label}")

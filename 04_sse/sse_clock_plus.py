@@ -1,21 +1,14 @@
-"""This uses sse-starlette to better structure the SSE response."""
+'This uses sse-starlette to better structure the SSE response.'
 import asyncio
 from datetime import datetime
 from fasthtml.common import *
-try:
-    from sse_starlette.sse import EventSourceResponse
-except ImportError:
-    raise ImportError("Please install sse-starlette with 'pip install sse-starlette'")
+try: from sse_starlette.sse import EventSourceResponse
+except ImportError: raise ImportError("Please install sse-starlette with 'pip install sse-starlette'")
 
 app, rt = fast_app(exts='sse4')
 
 @rt("/")
-def get():
-    return Titled("SSE Clock",
-            Span(hx_sse_connect="/time-sender")(
-                P("XX:XX")
-            )
-        )
+def get(): return Titled("SSE Clock", Span(hx_sse_connect="/time-sender")(P("XX:XX")))
 
 async def time_generator():
     while True:

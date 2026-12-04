@@ -23,28 +23,21 @@ def render(Item):
                     hx_get=f"/{Item.id - 2}" if Item.id > 0 else "#",
                     hx_swap="outerHTML",
                     
-                    cls="relative inline-flex items-center rounded-l-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == 1 else "")
-                ),
+                    cls="relative inline-flex items-center rounded-l-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == 1 else "")),
                 A(
                     Span("→", cls="sr-only"),
                     Span("→", cls="h-5 w-5", aria_hidden="true"),
                     hx_get=f"/{Item.id}" if Item.id < total_items_length - 1 else "#",
                     hx_swap="outerHTML",
-                    cls="relative -ml-px inline-flex items-center rounded-r-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == total_items_length - 1 else "")
-                ),
-                cls="flex-shrink-0"
-            ),
-            cls="flex justify-between items-center mb-4"
-        ),
+                    cls="relative -ml-px inline-flex items-center rounded-r-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == total_items_length - 1 else "")),
+                cls="flex-shrink-0"),
+            cls="flex justify-between items-center mb-4"),
         Div(
             Div(
                 P(messages[0]['content'], cls="mt-1 text-sm text-gray-500 max-h-16 overflow-y-auto whitespace-pre-wrap"),
-                cls="ml-4 mt-4"
-            ),
-            cls="-ml-4 -mt-4 flex flex-wrap items-center justify-between sm:flex-nowrap"
-        ),
-        cls="border-b border-gray-200 bg-white p-4"
-    )
+                cls="ml-4 mt-4"),
+            cls="-ml-4 -mt-4 flex flex-wrap items-center justify-between sm:flex-nowrap"),
+        cls="border-b border-gray-200 bg-white p-4")
     card_buttons_form = Div(
         Form(
             Input(
@@ -52,28 +45,21 @@ def render(Item):
                 name="notes",
                 value=Item.notes,
                 placeholder="Additional notes?",
-                cls="flex-grow p-2 my-4 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-transparent"
-            ),
+                cls="flex-grow p-2 my-4 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-transparent"),
             Div(
                 Button("Correct",  
-                       name="feedback", 
-                       value="correct", 
-                       cls=f"btn btn-success mr-2 hover:text-white {'' if Item.feedback == 'correct' else 'btn-outline'}"
-                       ),
+                    name="feedback", 
+                    value="correct", 
+                    cls=f"btn btn-success mr-2 hover:text-white {'' if Item.feedback == 'correct' else 'btn-outline'}"),
                 Button("Incorrect", 
-                       name="feedback", 
-                       value="incorrect", 
-                        cls=f"btn btn-error hover:text-white {'' if Item.feedback == 'incorrect' else 'btn-outline'}"
-                       ),
-                cls="flex-shrink-0 ml-4"
-            ),
+                    name="feedback", 
+                    value="incorrect", 
+                    cls=f"btn btn-error hover:text-white {'' if Item.feedback == 'incorrect' else 'btn-outline'}"),
+                cls="flex-shrink-0 ml-4"),
             cls="flex items-center",
             method="post",
-            hx_post=f"/{Item.id}", target_id=f"item_{Item.id}", hx_swap="outerHTML", hx_encoding="multipart/form-data"
-            
-        ),
-        cls="mt-4"
-    )
+            hx_post=f"/{Item.id}", target_id=f"item_{Item.id}", hx_swap="outerHTML", hx_encoding="multipart/form-data"),
+        cls="mt-4")
     
     # Card component
     card = Div(
@@ -82,18 +68,16 @@ def render(Item):
             Div(
                 messages[1]['content'],
                 id="main_text",
-                cls="mt-2 w-full rounded-t-lg text-sm whitespace-pre-wrap h-auto marked"
-            ),
-            cls="bg-white shadow rounded-b-lg p-4 pt-0 pb-10 flex-grow overflow-scroll"
-        ),
+                cls="mt-2 w-full rounded-t-lg text-sm whitespace-pre-wrap h-auto marked"),
+            cls="bg-white shadow rounded-b-lg p-4 pt-0 pb-10 flex-grow overflow-scroll"),
         card_buttons_form,
         cls="  flex flex-col h-full flex-grow overflow-auto",
         id=f"item_{Item.id}",
-        style="min-height: calc(100vh - 6rem); max-height: calc(100vh - 16rem);"
-    )
+        style="min-height: calc(100vh - 6rem); max-height: calc(100vh - 16rem);")
     return card
 
-app, rt, texts_db, Item = fast_app('texts.db',hdrs=(tlink, dlink, picolink, MarkdownJS(), HighlightJS()), live=True, id=int, messages=list, feedback=bool, notes=str, pk='id', render=render, bodykw={"data-theme":"light"})
+app, rt, texts_db, Item = fast_app('texts.db', hdrs=(tlink, dlink, picolink, MarkdownJS(), HighlightJS()), live=True,
+    id=int, messages=list, feedback=bool, notes=str, pk='id', render=render, bodykw={"data-theme":"light"})
 
 
 title = 'LLM generated text annotation tool with FastHTML (and Tailwind)'
@@ -134,21 +118,15 @@ def get(idx:int = 0):
     items = texts_db()
     
     index = idx 
-    if index >= len(items):
-        index = len(items) - 1 if items else 0
+    if index >= len(items): index = len(items) - 1 if items else 0
 
     # Container for card and buttons
     content = Div(
         H1(title,cls="text-xl font-bold text-center text-gray-800 mb-8"),
         items[index],
-        cls="w-full max-w-2xl mx-auto flex flex-col max-h-full"
-    )
+        cls="w-full max-w-2xl mx-auto flex flex-col max-h-full")
     
-    return Main(
-        content,
-        cls="container mx-auto min-h-screen bg-gray-100 p-8 flex flex-col",
-        hx_target="this"
-    )
+    return Main(content, cls="container mx-auto min-h-screen bg-gray-100 p-8 flex flex-col", hx_target="this")
 
 
 serve()

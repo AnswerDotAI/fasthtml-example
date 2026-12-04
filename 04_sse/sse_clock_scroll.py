@@ -8,8 +8,7 @@ app,rt = fast_app(exts='sse4')
 def index():
     return Titled("SSE Clock",
         P("Display each second. As the display grows scroll downwards."),
-        Div(hx_sse_connect="/time-sender", hx_swap="beforeend show:bottom")
-    )
+        Div(hx_sse_connect="/time-sender", hx_swap="beforeend show:bottom"))
 
 event = signal_shutdown()
 async def time_generator():

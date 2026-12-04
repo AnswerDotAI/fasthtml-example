@@ -13,7 +13,6 @@ def index():
             Input(value='j', type="text", id="name", placeholder="Name"),
             Input(value='h', type="text", id="email", placeholder="Email")),
         Button('Click me', hx_post=submit, hx_vals=dict(a=1,b=2), hx_target="#result"),
-        Div(id="result")
-    ))
+        Div(id="result")))
 
 serve()

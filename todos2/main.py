@@ -30,15 +30,10 @@ def before(req, sess):
 
 def _not_found(req, exc): return Titled('Oh no!', Div('We could not find that page :('))
 
-hdrs=(
-        SortableJS('.sortable'),
-        MarkdownJS('.markdown'),
-)
+hdrs=(SortableJS('.sortable'), MarkdownJS('.markdown'))
 
 bware = Beforeware(before, skip=[r'/favicon\.ico', r'/static/.*', r'.*\.js', r'.*\.css', '/login'])
-app,rt = fast_app(before=bware, live=True,
-                  exception_handlers={404: _not_found},
-                  hdrs=hdrs)
+app,rt = fast_app(before=bware, live=True, exception_handlers={404: _not_found}, hdrs=hdrs)
 
 @app.get
 def login():
@@ -71,24 +66,16 @@ def get(auth):
     cts = Container(
         Grid(H1(title),
             Div(style='text-align: right')(
-                A('logout', href='/logout')
-            )
-        ),
+                A('logout', href='/logout'))),
         Card(
             Ul(
                 Form(id='todo-list', cls='sortable', hx_post=reorder, hx_trigger="end")(
-                    *todos(order_by='priority')
-                )
-            ),
+                    *todos(order_by='priority'))),
             header=Form(hx_post=create, target_id='todo-list', hx_swap="afterbegin")(
-               Group(
+                Group(
                     Input(id="new-title", name="title", placeholder="New Todo"),
-                    Button("Add")
-                )
-            ),
-            footer=Div(id='current-todo')
-        )
-    )
+                    Button("Add"))),
+            footer=Div(id='current-todo')))
     return Title(title), cts
 
 @rt
@@ -109,10 +96,10 @@ def remove(id:int):
 @rt
 def edit(id:int):
     res = Form(hx_post=replace, target_id=f'todo-{id}', id="edit")(
-            Group(Input(id="title"), Button("Save")),
-            Hidden(id="id"), Hidden(priority="priority"),
-            Hidden(name="done"), CheckboxX(id="done", label='Done'),
-            Textarea(id="details", name="details", rows=10))
+        Group(Input(id="title"), Button("Save")),
+        Hidden(id="id"), Hidden(priority="priority"),
+        Hidden(name="done"), CheckboxX(id="done", label='Done'),
+        Textarea(id="details", name="details", rows=10))
     return fill_form(res, todos[id])
 
 @rt
@@ -121,9 +108,7 @@ def replace(todo: Todo): return todos.update(todo), clear('current-todo')
 @rt
 def retr(id:int):
     todo = todos[id]
-    btn = Button('delete',
-                 name='id', value=id, target_id=f'todo-{todo.id}',
-                 hx_post=remove, hx_swap="outerHTML swapEmpty:true")
+    btn = Button('delete', name='id', value=id, target_id=f'todo-{todo.id}', hx_post=remove, hx_swap="outerHTML swapEmpty:true")
     return Div(H2(todo.title), Div(todo.details, cls="markdown"), btn)
 
 serve()

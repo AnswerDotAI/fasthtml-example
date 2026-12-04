@@ -1,11 +1,10 @@
 from fasthtml.common import *
 from webauthn import (generate_registration_options, options_to_json, verify_registration_response,
     generate_authentication_options, verify_authentication_response)
-from webauthn.helpers.structs import (RegistrationCredential, AuthenticationCredential, AuthenticatorSelectionCriteria,
-    ResidentKeyRequirement, UserVerificationRequirement)
+from webauthn.helpers.structs import AuthenticatorSelectionCriteria, ResidentKeyRequirement, UserVerificationRequirement
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 from base64 import urlsafe_b64decode, urlsafe_b64encode
-from json import dumps,loads
+from json import loads
 
 app,rt = fast_app()
 
@@ -28,7 +27,7 @@ def add_credential(response:str, data:dict, session, request):
     data['response'] = loads(response)
     res = verify_registration_response(credential=data, expected_challenge=challenge, require_user_verification=True, **kw)
     cred_id = res.credential_id
-    auths[cred_id] = {'uid': uid, 'public_key': res.credential_public_key, 'sign_count': res.sign_count, 'credential_id': cred_id}
+    auths[cred_id] = dict(uid=uid, public_key=res.credential_public_key, sign_count=res.sign_count, credential_id=cred_id)
     return P('registered!')
 
 regevt = '''
@@ -71,9 +70,8 @@ def verify_auth(response:str, id:str, data:dict, session, request):
     if not stored_cred: return P('not registered!')
     kw = origin_kw(request)
     data['response'] = loads(response)
-    verification = verify_authentication_response(
-        credential_public_key=stored_cred['public_key'], credential_current_sign_count=stored_cred['sign_count'],
-        credential=data, expected_challenge=challenge, require_user_verification=True, **kw)
+    verification = verify_authentication_response(credential_public_key=stored_cred['public_key'],
+        credential_current_sign_count=stored_cred['sign_count'], credential=data, expected_challenge=challenge, require_user_verification=True, **kw)
     auths[cred_id]['sign_count'] = verification.new_sign_count
     session['uid'] = stored_cred['uid'].decode(utf)
     return P('logged in!')
@@ -90,8 +88,7 @@ def index():
             Button('Register', id='regbtn'),
             hx_post=register, target_id='scripts'),
         Button('Authenticate', id='authbtn', hx_post=request_auth, target_id='scripts'),
-        Div(id='scripts'), Div(id='result')
-    )
+        Div(id='scripts'), Div(id='result'))
 
 serve()
 

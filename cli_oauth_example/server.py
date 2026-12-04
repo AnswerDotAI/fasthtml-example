@@ -34,8 +34,7 @@ async def token(paircode:str, sess):
         return auth
 
 @rt
-async def secured(sess):
-    return f"You are authenticated as: {sess['auth']}"
+async def secured(sess): return f"You are authenticated as: {sess['auth']}"
 
 @rt
 def index(): return pc_store

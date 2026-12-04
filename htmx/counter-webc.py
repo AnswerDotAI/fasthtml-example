@@ -23,8 +23,7 @@ def index():
     return Titled('Web component counter',
         Script(js, type='module'),
         X_incrementer('0'),
-        X_incrementer('5')
-    )
+        X_incrementer('5'))
 
 serve()
 

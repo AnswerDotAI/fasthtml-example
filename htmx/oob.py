@@ -15,8 +15,7 @@ def link():
         Div(P('thing G'), hx_swap_oob='beforeend:#second'),
         Div(P('thing H'), hx_swap_oob='beforeend:#second'),
         Div(P('thing I'), hx_swap_oob='beforeend:#second'),
-        P('thing J', hx_swap_oob='true', id='third'),
-    )
+        P('thing J', hx_swap_oob='true', id='third'))
 
 @rt
 def index():
@@ -25,9 +24,7 @@ def index():
         Grid(
             Div( H3('first'),  Div(id='first' ) ),
             Div( H3('second'), Div(id='second') ),
-            Div( H3('third'),  Div(id='third' ) )
-        )
-    )
+            Div( H3('third'),  Div(id='third' ) )))
     return Titled('HTMX swaps demo', *cts)
 
 serve()

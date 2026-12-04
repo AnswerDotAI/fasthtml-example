@@ -11,7 +11,7 @@ def home():
     return (Form(Button("Submit"), hx_post="/process", hx_target='#result')(
         Input(name="a", type="checkbox"),
         Input(name="dt", type="date")),
-    Div(id='result'))
+        Div(id='result'))
 
 @rt
 def process(a: MyForm): return P(str(a))

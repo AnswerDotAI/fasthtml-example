@@ -1,8 +1,5 @@
 from fasthtml.common import *
-from asyncio import sleep
-from random import randint
 from datetime import datetime
-import secrets
 
 app,rt = fast_app()
 
@@ -17,8 +14,7 @@ async def more(): return datetime.now()
 def index():
     return Titled('Keyboard demo',
         Div(id='targ'),
-        Button('Time', hx_get=more, hx_target='#targ', **keytrig('r'))
-    )
+        Button('Time', hx_get=more, hx_target='#targ', **keytrig('r')))
 
 serve()
 

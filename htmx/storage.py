@@ -8,8 +8,7 @@ app,rt = fast_app(hdrs=[sid_scr], before=Beforeware(before), live=True)
 def content(sid:str=''):
     return Titled('Session storage test',
         P('Create multiple tabs or windows and refresh in each a few times'),
-        Div(f'{sid}: {datetime.now()}', id='foo')
-    )
+        Div(f'{sid}: {datetime.now()}', id='foo'))
 
 with_sid(app, '/content')
 

@@ -1,6 +1,5 @@
-"""Example from sse-starlette README https://github.com/sysid/sse-starlette/"""
-import asyncio
-import uvicorn
+'Example from sse-starlette README https://github.com/sysid/sse-starlette/'
+import asyncio, uvicorn
 from starlette.applications import Starlette
 from starlette.routing import Route
 from sse_starlette.sse import EventSourceResponse

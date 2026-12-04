@@ -13,9 +13,7 @@ def index():
 shutdown_event = signal_shutdown()
 async def number_generator():
     while not shutdown_event.is_set():
-        data = Div(
-                Article(random.randint(1, 100)),
-                Article(random.randint(1, 100)))
+        data = Div(Article(random.randint(1, 100)), Article(random.randint(1, 100)))
         yield sse_message(data)
         await sleep(1)
 

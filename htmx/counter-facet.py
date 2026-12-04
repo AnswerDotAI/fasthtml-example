@@ -8,15 +8,10 @@ def Incrementer():
     return Template(component='x-incrementer')(
         Style('button {margin: 6px}'),
         Output(Slot() ),
-        Button('Increment', Script("host.textContent++", on='click'))
-    )
+        Button('Increment', Script("host.textContent++", on='click')))
 
 @rt
-def index():
-    return Titled('Web component counter',
-        Incrementer(),
-        X_incrementer('0'),
-        X_incrementer('5'))
+def index(): return Titled('Web component counter', Incrementer(), X_incrementer('0'), X_incrementer('5'))
 
 serve()
 

@@ -20,8 +20,7 @@ def get():
     return Div(
         Div(card_3d('FastHTML', url1, 1.5, hx_get='/click'),
             card_3d('Components!', url2, 1.5, left_align=True, hx_get='/click')),
-        Div(*cards)
-    )
+        Div(*cards))
 
 @rt('/click')
 def get(): return P('Clicked!')

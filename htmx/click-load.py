@@ -21,8 +21,7 @@ def get():
             Thead( Tr( Th('Name'), Th('Email'), Th('ID'))),
             Tbody( *[mk_row() for _ in range(5)], id='agents')),
         Button('Load Another Agent...',
-               hx_get='/more', hx_target='#agents', hx_swap='beforeend', cls='btn primary')
-    )
+            hx_get='/more', hx_target='#agents', hx_swap='beforeend', cls='btn primary'))
 
 @rt('/more')
 async def get():

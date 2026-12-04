@@ -11,8 +11,7 @@ client = replicate.Client(api_token=replicate_api_token)
 # gens database for storing generated image details
 tables = database('gens.db').t
 gens = tables.gens
-if not gens in tables:
-    gens.create(prompt=str, session_id=str, id=int, folder=str, pk='id')
+if not gens in tables: gens.create(prompt=str, session_id=str, id=int, folder=str, pk='id')
 Generation = gens.dataclass()
 
 
@@ -27,7 +26,9 @@ app = FastHTML(hdrs=(picolink, gridlink))
 async def get(session):
     if 'session_id' not in session: session['session_id'] = str(uuid.uuid4())
     inp = Input(id="new-prompt", name="prompt", placeholder="Enter a prompt")
-    add = Form(Group(inp, Button("Generate")), hx_post="/", target_id='gen-list', hx_swap="afterbegin")
+    add = Form(
+        Group(inp, Button("Generate")),
+        hx_post="/", target_id='gen-list', hx_swap="afterbegin")
     gen_containers = [generation_preview(g) for g in gens(limit=10, where=f"session_id == '{session['session_id']}'")]
     gen_list = Div(*gen_containers[::-1], id='gen-list', cls="row") # flexbox container: class = row
     return Title('Image Generation Demo'), Main(
@@ -41,17 +42,15 @@ def generation_preview(g):
     image_path = f"{g.folder}/{g.id}.png"
     if os.path.exists(image_path):
         return Div(Card(
-                       Img(src=image_path, alt="Card image", cls="card-img-top"),
-                       Div(P(B("Prompt: "), g.prompt, cls="card-text"),cls="card-body"),
-                   ), id=f'gen-{g.id}', cls=grid_cls)
-    return Div(f"Generating with prompt '{g.prompt}'...",
-            id=f'gen-{g.id}', hx_get=f"/gens/{g.id}",
-            hx_trigger="every 2s", hx_swap="outerHTML", cls=grid_cls)
+            Img(src=image_path, alt="Card image", cls="card-img-top"),
+            Div(P(B("Prompt: "), g.prompt, cls="card-text"),cls="card-body"),
+        ), id=f'gen-{g.id}', cls=grid_cls)
+    return Div(f"Generating with prompt '{g.prompt}'...", id=f'gen-{g.id}', hx_get=f"/gens/{g.id}", hx_trigger="every 2s",
+        hx_swap="outerHTML", cls=grid_cls)
 
 # A pending preview keeps polling this route until we return the image preview
 @app.get("/gens/{id}")
-async def get(id:int):
-    return generation_preview(gens.get(id))
+async def get(id:int): return generation_preview(gens.get(id))
 
 # For images, CSS, etc.
 @app.get("/{fname:path}.{ext:static}")
@@ -72,13 +71,8 @@ async def post(prompt:str, session):
 def generate_and_save(prompt, id, folder):
     output = client.run(
         "playgroundai/playground-v2.5-1024px-aesthetic:a45f82a1382bed5c7aeb861dac7c7d191b0fdf74d8d57c4a0e6ed7d4d0bf7d24",
-        input={
-            "width": 1024,"height": 1024,"prompt": prompt,"scheduler": "DPMSolver++",
-            "num_outputs": 1,"guidance_scale": 3,"apply_watermark": True,
-            "negative_prompt": "ugly, deformed, noisy, blurry, distorted",
-            "prompt_strength": 0.8, "num_inference_steps": 25
-        }
-    )
+        input=dict(width=1024, height=1024, prompt=prompt, scheduler="DPMSolver++", num_outputs=1, guidance_scale=3, apply_watermark=True,
+            negative_prompt="ugly, deformed, noisy, blurry, distorted", prompt_strength=0.8, num_inference_steps=25))
     Image.open(requests.get(output[0], stream=True).raw).save(f"{folder}/{id}.png")
     return True
 

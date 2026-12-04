@@ -1,4 +1,4 @@
-"""Example from https://github.com/fabge/fasthtml-sse/"""
+'Example from https://github.com/fabge/fasthtml-sse/'
 from fasthtml.common import *
 from fasthtml.pico import *
 from claudette import *
@@ -7,10 +7,7 @@ from starlette.responses import StreamingResponse
 
 # Set up the app, including daisyui and tailwind and the htmx sse extension for the chat component
 tlink = (Script(src="https://cdn.tailwindcss.com"),)
-dlink = Link(
-    rel="stylesheet",
-    href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css",
-)
+dlink = Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css")
 app = FastHTML(hdrs=(tlink, dlink, picolink), exts='sse4', live=True)
 
 # Set up a chat model client and list of messages (https://claudette.answer.ai/)
@@ -39,8 +36,7 @@ async def message_generator():
 def ChatMessage(msg_idx, **kwargs):
     msg = messages[msg_idx]
     bubble_class = (
-        "chat-bubble-primary" if msg["role"] == "user" else "chat-bubble-secondary"
-    )
+        "chat-bubble-primary" if msg["role"] == "user" else "chat-bubble-secondary")
     chat_class = "chat-end" if msg["role"] == "user" else "chat-start"
     return Div(
         Div(msg["role"], cls="chat-header"),
@@ -48,24 +44,15 @@ def ChatMessage(msg_idx, **kwargs):
             msg["content"],
             id=f"chat-content-{msg_idx}",  # Target if updating the content
             cls=f"chat-bubble {bubble_class}",
-            **kwargs,
-        ),
+            **kwargs),
         id=f"chat-message-{msg_idx}",  # Target if replacing the whole message
-        cls=f"chat {chat_class}",
-    )
+        cls=f"chat {chat_class}")
 
 
 # The input field for the user message. Also used to clear the
 # input field after sending a message via an OOB swap
 def ChatInput():
-    return Input(
-        type="text",
-        name="msg",
-        id="msg-input",
-        placeholder="Type a message",
-        cls="input input-bordered w-full",
-        hx_swap_oob="true",
-    )
+    return Input(type="text", name="msg", id="msg-input", placeholder="Type a message", cls="input input-bordered w-full", hx_swap_oob="true")
 
 
 # The main screen
@@ -76,23 +63,19 @@ def get():
         Div(
             *[ChatMessage(msg) for msg in messages],
             id="chatlist",
-            cls="chat-box h-[73vh] overflow-y-auto",
-        ),
+            cls="chat-box h-[73vh] overflow-y-auto"),
         Form(
             Group(ChatInput(), Button("Send", cls="btn btn-primary")),
             hx_post="/send-message",
             hx_target="#chatlist",
             hx_swap="beforeend",
-            cls="flex space-x-2 mt-2",
-        ),
-        cls="p-4 max-w-lg mx-auto",
-    )
+            cls="flex space-x-2 mt-2"),
+        cls="p-4 max-w-lg mx-auto")
     return Title("Chatbot Demo"), page
 
 
 @app.get("/get-message")
-async def get_message():
-    return StreamingResponse(message_generator(), media_type="text/event-stream")
+async def get_message(): return StreamingResponse(message_generator(), media_type="text/event-stream")
 
 
 @app.post("/send-message")
@@ -101,12 +84,7 @@ def send_message(msg: str):
     user_msg = Div(ChatMessage(len(messages) - 1))
     messages.append({"role": "assistant", "content": ""})
     # The returned assistant message uses the SSE extension, connect to the /get-message endpoint and get all messages until the close event
-    assistant_msg = Div(
-        ChatMessage(
-            len(messages) - 1,
-            hx_sse_connect="/get-message", hx_sse_close="close",
-            hx_swap="beforeend")
-    )
+    assistant_msg = Div(ChatMessage(len(messages) - 1, hx_sse_connect="/get-message", hx_sse_close="close", hx_swap="beforeend"))
     return user_msg, assistant_msg, ChatInput()
 
 serve()

@@ -1,7 +1,6 @@
 from fasthtml.common import *
 
-def class_list(*args):
-    return ' '.join(f'{pre}{arg}' if arg is not True else pre for pre, arg in zip(args[::2], args[1::2]) if arg)
+def class_list(*args): return ' '.join(f'{pre}{arg}' if arg is not True else pre for pre, arg in zip(args[::2], args[1::2]) if arg)
 
 def Wrapper(title, description, content, style=1, align=None, color=None, invert=False):
     wrapper_classes = class_list('wrapper style', style, 'align-', align, 'invert', invert, 'color', color)
@@ -13,10 +12,7 @@ def ItemContent(title, description, image_url=None, icon=None, xtra=None):
     if icon: content.append(Span(cls=f"icon style2 major fa-{icon}"))
     content.extend([H3(title), P(description)])
     if xtra: content.append(xtra if isinstance(xtra, (list, tuple)) else [xtra])
-    if image_url:
-        return Article(
-            A(Img(src=image_url, alt=""), cls="image"),
-            Div(*content, cls="caption"))
+    if image_url: return Article(A(Img(src=image_url, alt=""), cls="image"), Div(*content, cls="caption"))
     return Section(*content)
 
 def Item(items, style=1, size="medium", onscroll_fade=True):

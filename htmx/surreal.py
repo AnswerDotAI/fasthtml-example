@@ -18,11 +18,9 @@ def get():
         Style(".highlight { background-color: yellow; }"),
         Div(
             Button("Button 1"), Button("Button 2"), Button("Button 3"),
-            On("e.classToggle('highlight');", sel="button", me=False),
-        ),
+            On("e.classToggle('highlight');", sel="button", me=False)),
         H3("Prev()"),
         Input(type="text", placeholder="Type here"),
-        Prev("e.value = e.value.toUpperCase();", event="input"),
-    )
+        Prev("e.value = e.value.toUpperCase();", event="input"))
 
 serve()

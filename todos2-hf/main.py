@@ -11,9 +11,7 @@ def lookup_user(u,p):
 authmw = user_pwd_auth(lookup_user, skip=[r'/favicon\.ico', r'/static/.*', r'.*\.css'])
 def before(auth): todos.xtra(name=auth)
 
-app,rt,(users,User),(todos,Todo) = fast_app(
-    'data/utodos.db', middleware=authmw, before=before,
-    users=dict(name=str, pwd=str, pk='name'),
+app,rt,(users,User),(todos,Todo) = fast_app('data/utodos.db', middleware=authmw, before=before, users=dict(name=str, pwd=str, pk='name'),
     todos=dict(id=int, title=str, done=bool, name=str, details=str, priority=int, pk='id'))
 
 @patch
@@ -29,11 +27,12 @@ def clr_details(): return Div(hx_swap_oob='innerHTML', id='current-todo')
 @rt("/")
 def get(request, auth):
     add = Form(Group(mk_input(), Button("Add")),
-               hx_post="/", target_id='todo-list', hx_swap="beforeend")
-    card = Card(Ul(*todos(), id='todo-list'),
-                header=add, footer=Div(id='current-todo')),
+        hx_post="/", target_id='todo-list', hx_swap="beforeend")
+    card = Card(Ul(*todos(), id='todo-list'), header=add, footer=Div(id='current-todo')),
     title = 'Todo list'
-    top = Grid(H1(f"{auth}'s {title}"), Div(A('logout', href=basic_logout(request), target="_blank"), style='text-align: right'))
+    top = Grid(
+        H1(f"{auth}'s {title}"),
+        Div(A('logout', href=basic_logout(request), target="_blank"), style='text-align: right'))
     return Title(title), Main(top, card, cls='container')
 
 @rt("/todos/{id}")
@@ -57,8 +56,7 @@ def put(todo: Todo): return todos.upsert(todo), clr_details()
 @rt("/todos/{id}")
 def get(id:int):
     todo = todos[id]
-    btn = Button('delete', hx_delete=f'/todos/{todo.id}',
-                 target_id=tid(todo.id), hx_swap="outerHTML swapEmpty:true")
+    btn = Button('delete', hx_delete=f'/todos/{todo.id}', target_id=tid(todo.id), hx_swap="outerHTML swapEmpty:true")
     return Div(Div(todo.title), btn)
 
 setup_hf_backup(app)

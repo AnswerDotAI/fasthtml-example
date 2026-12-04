@@ -125,9 +125,6 @@ def CodeEditor():
                         me('#context-menu').send('show', {x: ev.pageX, y: ev.pageY})
                     })
                 """),
-                cls="flex-grow w-full"
-            ),
-            cls="flex flex-col h-screen w-full"
-        ),
-        editor_script
-    )
+                cls="flex-grow w-full"),
+            cls="flex flex-col h-screen w-full"),
+        editor_script)

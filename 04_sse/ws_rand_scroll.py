@@ -14,11 +14,7 @@ async def bg():
 
 
 @rt
-def index():
-    return Titled("Random number broadcast station",
-        Div(hx_ws_connect='/ws'),
-        P(id='dest')
-    )
+def index(): return Titled("Random number broadcast station", Div(hx_ws_connect='/ws'), P(id='dest'))
 
 serve()
 

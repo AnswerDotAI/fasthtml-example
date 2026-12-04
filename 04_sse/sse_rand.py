@@ -1,6 +1,5 @@
-"""Another pure FastHTML method, only dependency is python-fasthtml."""
-import asyncio
-import random
+'Another pure FastHTML method, only dependency is python-fasthtml.'
+import asyncio, random
 from fasthtml.common import *
 from starlette.responses import StreamingResponse
 
@@ -9,7 +8,7 @@ app, rt = fast_app(exts='sse4')
 @rt("/")
 def get():
     return Titled("SSE Random Number Generator",
-            Div("Random numbers coming...", hx_sse_connect="/number-stream"))
+        Div("Random numbers coming...", hx_sse_connect="/number-stream"))
 
 async def number_generator():
     "Generate a random number every second"

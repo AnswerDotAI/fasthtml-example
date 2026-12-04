@@ -1,9 +1,8 @@
 from fasthtml.common import *
-from collections import OrderedDict, deque
-import threading, time, signal, sys, pathlib, random, uuid, base64
+from collections import OrderedDict
+import threading, time, sys, pathlib, random, uuid, base64
 from PIL import Image as PILImage
 from PIL import ImageDraw, ImageFont
-from dataclasses import dataclass
 import pandas as pd
 
 # Settings
@@ -14,28 +13,28 @@ domain = "https://moodle-game.com"
 
 # Wordlist
 words = ['lips', 'caterpillar', 'ants', 'jellyfish', 'cupcake', 'seashell', 'grass', 'island', 'coat', 'bee',
- 'eye', 'lion', 'car', 'bus', 'boy', 'knee', 'bathroom', 'ball', 'jacket', 'flag', 'snowflake', 'football',
- 'grapes', 'bumblebee', 'music', 'book', 'lemon', 'dragon', 'dream', 'eyes', 'balloon', 'triangle', 'sunglasses', 'zebra',
- 'feet', 'ant', 'bed', 'rocket', 'river', 'candle', 'float', 'smile', 'alligator', 'bunny', 'plant', 'snake', 'bird', 'duck',
- 'kitten', 'earth', 'starfish', 'ear', 'monkey', 'lollipop', 'sun', 'branch', 'blanket', 'orange', 'carrot', 'cube', 'dinosaur',
- 'hippo', 'candy', 'jail', 'cow', 'drum', 'hamburger', 'hat', 'light', 'inchworm', 'snail', 'cat', 'shirt', 'nose', 'alive',
- 'person', 'jar', 'tail', 'motorcycle', 'whale', 'zigzag', 'suitcase', 'backpack', 'feather', 'line', 'mitten', 'woman', 'robot',
- 'cheese', 'chimney', 'comb', 'egg', 'worm', 'zoo', 'pizza', 'fly', 'pen', 'coin', 'apple', 'baseball', 'oval', 'skateboard', 'frog',
- 'spoon', 'horse', 'beach', 'slide', 'ladybug', 'window', 'rabbit', 'helicopter', 'desk', 'head', 'leg', 'crayon', 'clock', 'boat',
- 'diamond', 'bug', 'ears', 'box', 'face', 'night', 'square', 'pie', 'bear', 'finger', 'banana', 'mouth', 'nail', 'cherry', 'bike',
- 'broom', 'fire', 'sea', 'beak', 'baby', 'bowl', 'popsicle', 'lamp', 'blocks', 'bark', 'elephant', 'spider', 'rock', 'purse', 'leaf',
- 'ship', 'shoe', 'kite', 'mountains', 'moon', 'table', 'rain', 'sheep', 'curl', 'daisy', 'snowman', 'train', 'legs', 'swing', 'mountain',
- 'cup', 'truck', 'flower', 'glasses', 'crab', 'owl', 'ring', 'love', 'lizard', 'door', 'heart', 'button', 'giraffe', 'chicken',
- 'chair', 'bridge', 'key', 'neck', 'ghost', 'computer', 'bow', 'bread', 'corn', 'water', 'angel', 'fork', 'bone', 'candy', 'roof',
- 'underwear', 'drum', 'spider', 'shoe', 'smile', 'cup', 'hat', 'bird', 'kite', 'snowman', 'doll', 'skateboard', 'sleep', 'sad',
- 'butterfly', 'elephant', 'ocean', 'book', 'egg', 'house', 'dog', 'ball', 'star', 'shirt', 'cookie', 'fish', 'bed', 'phone', 'airplane', 'nose',
- 'apple', 'sun', 'sandwich', 'cherry', 'bubble', 'moon', 'snow', 'rocket', 'cliff', 'stingray', 'horse', 'sack', 'paper', 'drumstick', 'teapot',
- 'plug', 'button', 'cave', 'crumb', 'children', 'bib', 'panda', 'unite', 'eel', 'cocoon', 'cook', 'city', 'stove', 'apologize', 'maze',
- 'sunset', 'step', 'organ', 'jump', 'ribbon', 'pizza', 'pop', 'tape', 'pot', 'table', 'calendar',
- 'squirrel', 'letter', 'coconut', 'napkin', 'hero', 'newborn', 'doghouse', 'baby', 'turkey', 'cheetah', 'sidekick',
- 'cucumber', 'crust', 'sunglasses', 'computer', 'scar', 'stick', 'grill', 'rat', 'teacher', 'farm', 'tusk',
- 'lung', 'lock', 'refrigerator', 'ambulance', 'ship', 'harmonica', 'soda', 'eagle', 'rainstorm', 'hoof', 'fern',
- 'platypus', 'pitchfork', 'pinecone', 'pencil', 'parent','trombone', 'midnight', 'sap', 'pharaoh','panda']
+    'eye', 'lion', 'car', 'bus', 'boy', 'knee', 'bathroom', 'ball', 'jacket', 'flag', 'snowflake', 'football',
+    'grapes', 'bumblebee', 'music', 'book', 'lemon', 'dragon', 'dream', 'eyes', 'balloon', 'triangle', 'sunglasses', 'zebra',
+    'feet', 'ant', 'bed', 'rocket', 'river', 'candle', 'float', 'smile', 'alligator', 'bunny', 'plant', 'snake', 'bird', 'duck',
+    'kitten', 'earth', 'starfish', 'ear', 'monkey', 'lollipop', 'sun', 'branch', 'blanket', 'orange', 'carrot', 'cube', 'dinosaur',
+    'hippo', 'candy', 'jail', 'cow', 'drum', 'hamburger', 'hat', 'light', 'inchworm', 'snail', 'cat', 'shirt', 'nose', 'alive',
+    'person', 'jar', 'tail', 'motorcycle', 'whale', 'zigzag', 'suitcase', 'backpack', 'feather', 'line', 'mitten', 'woman', 'robot',
+    'cheese', 'chimney', 'comb', 'egg', 'worm', 'zoo', 'pizza', 'fly', 'pen', 'coin', 'apple', 'baseball', 'oval', 'skateboard', 'frog',
+    'spoon', 'horse', 'beach', 'slide', 'ladybug', 'window', 'rabbit', 'helicopter', 'desk', 'head', 'leg', 'crayon', 'clock', 'boat',
+    'diamond', 'bug', 'ears', 'box', 'face', 'night', 'square', 'pie', 'bear', 'finger', 'banana', 'mouth', 'nail', 'cherry', 'bike',
+    'broom', 'fire', 'sea', 'beak', 'baby', 'bowl', 'popsicle', 'lamp', 'blocks', 'bark', 'elephant', 'spider', 'rock', 'purse', 'leaf',
+    'ship', 'shoe', 'kite', 'mountains', 'moon', 'table', 'rain', 'sheep', 'curl', 'daisy', 'snowman', 'train', 'legs', 'swing', 'mountain',
+    'cup', 'truck', 'flower', 'glasses', 'crab', 'owl', 'ring', 'love', 'lizard', 'door', 'heart', 'button', 'giraffe', 'chicken',
+    'chair', 'bridge', 'key', 'neck', 'ghost', 'computer', 'bow', 'bread', 'corn', 'water', 'angel', 'fork', 'bone', 'candy', 'roof',
+    'underwear', 'drum', 'spider', 'shoe', 'smile', 'cup', 'hat', 'bird', 'kite', 'snowman', 'doll', 'skateboard', 'sleep', 'sad',
+    'butterfly', 'elephant', 'ocean', 'book', 'egg', 'house', 'dog', 'ball', 'star', 'shirt', 'cookie', 'fish', 'bed', 'phone', 'airplane', 'nose',
+    'apple', 'sun', 'sandwich', 'cherry', 'bubble', 'moon', 'snow', 'rocket', 'cliff', 'stingray', 'horse', 'sack', 'paper', 'drumstick', 'teapot',
+    'plug', 'button', 'cave', 'crumb', 'children', 'bib', 'panda', 'unite', 'eel', 'cocoon', 'cook', 'city', 'stove', 'apologize', 'maze',
+    'sunset', 'step', 'organ', 'jump', 'ribbon', 'pizza', 'pop', 'tape', 'pot', 'table', 'calendar',
+    'squirrel', 'letter', 'coconut', 'napkin', 'hero', 'newborn', 'doghouse', 'baby', 'turkey', 'cheetah', 'sidekick',
+    'cucumber', 'crust', 'sunglasses', 'computer', 'scar', 'stick', 'grill', 'rat', 'teacher', 'farm', 'tusk',
+    'lung', 'lock', 'refrigerator', 'ambulance', 'ship', 'harmonica', 'soda', 'eagle', 'rainstorm', 'hoof', 'fern',
+    'platypus', 'pitchfork', 'pinecone', 'pencil', 'parent','trombone', 'midnight', 'sap', 'pharaoh','panda']
 
 # App
 def before(session):
@@ -52,9 +51,8 @@ db = database('data/moodle.db')
 games, guesses, drawings = db.t.games, db.t.guesses, db.t.drawings
 if games not in db.t:
     games.create(id=int, word=str, player=str, last_drawing=float, start_time=float, end_time=float,
-                 player_name=str, game_gif=str, approved=bool, pk='id')
-    guesses.create(id=int, drawing_fn=int, game=int, guess=str,  guesser=str,
-                   word=str, correct=bool, pk='id')
+        player_name=str, game_gif=str, approved=bool, pk='id')
+    guesses.create(id=int, drawing_fn=int, game=int, guess=str, guesser=str, word=str, correct=bool, pk='id')
     drawings.create(id=int, fn=str, game=int, time=float, pk='id')
 Game, Guess, Drawing = games.dataclass(), guesses.dataclass(), drawings.dataclass()
 db_lock = threading.Lock() # Since we're multi-threading here
@@ -66,8 +64,7 @@ active_games = []
 recent_guesses = []
 def start_game(player_id):
     word = random.choice(words)
-    with db_lock:
-        game = games.insert(Game(word=word, player=player_id, start_time=time.time()))
+    with db_lock: game = games.insert(Game(word=word, player=player_id, start_time=time.time()))
     active_games.append(game)
 
 # ROUTES #
@@ -88,35 +85,29 @@ def Navbar(page="home"):
         Div(
             Div(
                 A('Moodle', href='/'),
-                cls='navbar-title'
-            ),
+                cls='navbar-title'),
             Div(
                 A('Gallery', href='/gallery') ,
                 A('Leaderboard', href='/leaderboard'),
                 A('Stats', href='/stats'),
                 A('About', href='/about'),
-                cls='navbar-links'
-            ),
-            cls='navbar-content'
-        ),
+                cls='navbar-links'),
+            cls='navbar-content'),
         Button("☰",
             aria_label='Toggle Navigation',
-            cls='navbar-toggle'
-        ),
+            cls='navbar-toggle'),
         Div(id="endgame"), # Hidden div for endgame redirect
-        cls='navbar',
-    )
+        cls='navbar')
 
     return Div(nav, navbar_script, cls='navbar-container')
 
 @app.get('/')
 def home(session):
   return Title("Moodle"), Body(
-        Navbar(),
-        Div( # Most of the action is in the active area
-            active_area(session),
-            cls='content'
-        ))
+      Navbar(),
+      Div( # Most of the action is in the active area
+          active_area(session),
+          cls='content'))
 
 @app.get('/active_area')
 def active_area(session, last_game_id:int=None):
@@ -135,17 +126,15 @@ def active_area(session, last_game_id:int=None):
             Div(
                 countdown(active_game.start_time),
                 Div("NO GUESSES YET", id="latest-guess", cls="actitem latestguess",
-                style="border: 10px solid #4CAF50; width: 350px;"),
+                    style="border: 10px solid #4CAF50; width: 350px;"),
                 Canvas(id="drawingCanvas", width="512", height="512", cls='actitem canvas'), # TODO style this
                 Div(Div(B("Recent guesses:"), cls="guess", style="margin-bottom: 0.5rem;"),
                     Div(id="guess-area",
                         hx_trigger="every 0.3s", hx_get="/guesses",
                         hx_target="#guess-area", hx_swap="afterbegin"),
                     style="border: 10px solid #FF4136; height: 512px; width: 350px; overflow-y: auto; text-align: left;",
-                    cls="actitem guessarea",
-                ),
-                cls="actcontainer",
-            ),
+                    cls="actitem guessarea"),
+                cls="actcontainer"),
             id="active-area")
 
     # If they're in the queue, show the queue status (will poll every second for updates)
@@ -157,10 +146,8 @@ def active_area(session, last_game_id:int=None):
         # Estimate time remaining until the player will play:
         remaining_times = [game_max_duration - (time.time() - game.start_time) for game in active_games]
         position_in_queue = list(player_queue.keys()).index(session['sid']) + 1
-        if position_in_queue < max_concurrent_games:
-            estimate = int(sorted(remaining_times)[position_in_queue - 1])
-        else:
-            estimate = game_max_duration * len(player_queue) / max_concurrent_games
+        if position_in_queue < max_concurrent_games: estimate = int(sorted(remaining_times)[position_in_queue - 1])
+        else: estimate = game_max_duration * len(player_queue) / max_concurrent_games
 
         # Show the queue status # <<< TODO restyle
         status = Div(
@@ -177,53 +164,47 @@ def active_area(session, last_game_id:int=None):
     btn_style = "width:300px; margin: 0.5rem;"
     if last_game_id is not None:
         return Div(
-                    P(""),
-                    P(f"Game {last_game_id} finished in {games[last_game_id].end_time - games[last_game_id].start_time:.2f} seconds."),
-                    Div(
-                        Div(nickname_form(session, games[last_game_id]), id='nickname-area'), # Prompt for name if on leaderboard
-                        A(Button("View game summary",  style=btn_style), href=f"/game-summary?game_id={last_game_id}",
-                        style="border-bottom: 0px;"),
-                        Form(Button("Play Again!",type="submit", style=btn_style), hx_post="/join",
-                             hx_target="#active-area",hx_swap="outerHTML"),
-                        style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;"
-                    ),
-                id="active-area")
+            P(""),
+            P(f"Game {last_game_id} finished in {games[last_game_id].end_time - games[last_game_id].start_time:.2f} seconds."),
+            Div(
+                Div(nickname_form(session, games[last_game_id]), id='nickname-area'), # Prompt for name if on leaderboard
+                A(Button("View game summary",  style=btn_style), href=f"/game-summary?game_id={last_game_id}",
+                    style="border-bottom: 0px;"),
+                Form(Button("Play Again!",type="submit", style=btn_style), hx_post="/join",
+                    hx_target="#active-area",hx_swap="outerHTML"),
+                style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;"),
+            id="active-area")
 
     # If they're not in an active game or the queue, show the start game button
-    intro = P("Welcome to Moodle!",
-              "Put your drawing skills to the test while a team of AI models try to guess your word.",
-              style="max-width: 600px; margin: 0 auto; text-align: center;")
+    intro = P("Welcome to Moodle!", "Put your drawing skills to the test while a team of AI models try to guess your word.",
+        style="max-width: 600px; margin: 0 auto; text-align: center;")
     return Div(Br(), intro, Br(),
-                P("Are you ready?"),
-                Form(Button("Play Game!",type="submit"), hx_post="/join",
-                    hx_target="#active-area",hx_swap="outerHTML"),
-                id="active-area")
+        P("Are you ready?"),
+        Form(Button("Play Game!",type="submit"), hx_post="/join",
+            hx_target="#active-area",hx_swap="outerHTML"),
+        id="active-area")
 
 @app.get('/guesses')
 def get_recent_guesses(session):
     global recent_guesses
-    if not active_games or session['sid'] not in [game.player for game in active_games]:
-        return ""
+    if not active_games or session['sid'] not in [game.player for game in active_games]: return ""
     game = [game for game in active_games if game.player == session['sid']][0]
     outstanding_guesses = [guess for guess in recent_guesses if guess['game'] == game.id]
     recent_guesses = [guess for guess in recent_guesses if guess['game'] != game.id]
-    if not outstanding_guesses:
-        return ""
+    if not outstanding_guesses: return ""
 
     gs = []
     game_ended = False
     for guess in outstanding_guesses:
         gs.append(Div(
             P(f"{guess['guesser']}: {guess['guess']}" + (f" (correct!)" if guess['correct'] else ""),
-            style="margin-bottom: 0.5rem;"),
-            cls="guess"
-        ))
-        if guess['correct']:
-            game_ended = True
+                style="margin-bottom: 0.5rem;"),
+            cls="guess"))
+        if guess['correct']: game_ended = True
     if game_ended:
         # Could make this a script that uses htmx.ajax in a Timeout instead of using a hidden div
         gs.append(Hidden("endgame", hx_get=f"/active_area?last_game_id={game.id}", hx_target="#active-area",
-                         hx_trigger="load delay:3s",hx_swap="outerHTML", id="endgame", hx_swap_oob="outerHTML"))
+            hx_trigger="load delay:3s",hx_swap="outerHTML", id="endgame", hx_swap_oob="outerHTML"))
         end_game(game)
     return *gs, ""
 
@@ -232,15 +213,14 @@ def countdown(start_time):
   elapsed_time = time.time() - start_time
   time_left = game_max_duration - elapsed_time
   return Div(
-        Div(
-            Div(id='progress'),
-            id='progress-bar'
-        ),
-        P('Time left: -- seconds', id='time-left', hidden=True),
-        Hidden(start_time, id="start-time"),
-        Hidden(game_max_duration, id="game-max-duration"),
-        # See script for countdown timer javascript
-        id="countdown-container", cls="actitem countdown")
+      Div(
+          Div(id='progress'),
+          id='progress-bar'),
+      P('Time left: -- seconds', id='time-left', hidden=True),
+      Hidden(start_time, id="start-time"),
+      Hidden(game_max_duration, id="game-max-duration"),
+      # See script for countdown timer javascript
+      id="countdown-container", cls="actitem countdown")
 
 # Ends game (if one running for this player) - called from JavaScript when countdown ends
 @app.get("/endgame")
@@ -249,9 +229,9 @@ def end(session):
     if not active_games or not session['sid'] in [game.player for game in active_games]:
         # Usually here after the countdown ends
         return Div(Br(), P("You ran out of time!"),
-                   Form(Button("Play Again?",type="submit"), hx_post="/join",
-                        hx_target="#active-area",hx_swap="outerHTML"),
-                   id="active-area")
+            Form(Button("Play Again?",type="submit"), hx_post="/join",
+                hx_target="#active-area",hx_swap="outerHTML"),
+            id="active-area")
 
     # End the game
     game = [game for game in active_games if game.player == session['sid']][0]
@@ -270,8 +250,7 @@ def create_game_gif(game):
         game_img = PILImage.open(img.fn).resize((512, 512))
         frame.paste(game_img, (0, 0))
         draw = ImageDraw.Draw(frame)
-        font = ImageFont.truetype(
-            "font.ttf", 20)
+        font = ImageFont.truetype("font.ttf", 20)
         y_offset = 10
         has_guesses = False
         for guess in game_guesses:
@@ -280,8 +259,7 @@ def create_game_gif(game):
                 draw.text((532, y_offset), text, font=font, fill='black')
                 y_offset += 30
                 has_guesses = True
-        if has_guesses:
-            frames.append(frame)
+        if has_guesses: frames.append(frame)
         if i == len(game_images) - 1:
             text = "Word was: " + games[game.id].word
             draw.text((532, y_offset), text, font=font, fill='black')
@@ -291,8 +269,7 @@ def create_game_gif(game):
     if not frames: return None
     if len(frames) <= 1: return None
     gif_path = f"data/images/game_{game.id}.gif"
-    frames[0].save(gif_path,save_all=True,append_images=frames[1:],
-                   duration=1000,loop=0)
+    frames[0].save(gif_path,save_all=True,append_images=frames[1:], duration=1000,loop=0)
 
     return gif_path
 
@@ -320,19 +297,16 @@ def end_game(game):
         image_fn = final_draw.fn
 
         game.approved = True
-        with db_lock:
-            games.update(game)
+        with db_lock: games.update(game)
 
 # Get the image from a canvas and process it
 @app.post("/process-canvas")
 def process_canvas(image: str, session):
-    if not active_games or session['sid'] not in [game.player for game in active_games]:
-        return {"active_game": "no"}
+    if not active_games or session['sid'] not in [game.player for game in active_games]: return {"active_game": "no"}
     game = [game for game in active_games if game.player == session['sid']][0]
     image_bytes = image.file.read() # TODO async
     fn = f"data/images/{uuid.uuid4()}.png"
-    with open(fn, 'wb') as f:
-        f.write(image_bytes)
+    with open(fn, 'wb') as f: f.write(image_bytes)
     with db_lock:
         drawing = drawings.insert(Drawing(fn=fn, game=game.id, time=time.time()))
         game.last_drawing = drawing.id
@@ -347,8 +321,7 @@ def join(session):
 
   # If games are all full, add to queue (or update last request time if already in queue)
   if len(active_games) >= max_concurrent_games:
-    if session['sid'] not in player_queue:
-      player_queue[session['sid']] = {'last_request': time.time()}
+    if session['sid'] not in player_queue: player_queue[session['sid']] = {'last_request': time.time()}
 
   # There are free games
   else:
@@ -365,28 +338,27 @@ def join(session):
 def leaderboard():
     # Top 10 in last 24 hours and approved games only
     fastest_games = games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
-                        order_by="(end_time - start_time) ASC",
-                        limit=10)
+        order_by="(end_time - start_time) ASC", limit=10)
     rows = []
     for i, game in enumerate(fastest_games, 1):
         duration = game.end_time - game.start_time
         player_name = game.player_name if game.player_name else "Anonymous"
         rows.append(
             Tr(Td(str(i)), Td(player_name), Td(game.word),
-            Td(f"{duration:.2f} seconds"),
-            Td(A("View", href=f"/game-summary?game_id={game.id}"))))
+                Td(f"{duration:.2f} seconds"),
+                Td(A("View", href=f"/game-summary?game_id={game.id}"))))
 
     table = Table(Thead(
         Tr(Th("Rank"), Th("Player"), Th("Word"), Th("Duration"),
             Th("Details"))),
-                    Tbody(*rows),
-                    cls="table table-striped table-hover")
+        Tbody(*rows),
+        cls="table table-striped table-hover")
 
     return Title("Leaderboard - Fastest Games"),  Navbar("leaderboard"),  Main(
-            H1("Top 10 Fastest Games (past 24 hours):", style="text-align: left;"),
-            table,
-            A("Back to Home", href="/"),
-            cls='container')
+        H1("Top 10 Fastest Games (past 24 hours):", style="text-align: left;"),
+        table,
+        A("Back to Home", href="/"),
+        cls='container')
 
 # Ask for nickname if relevant - shown in game summary and play again screen
 def nickname_form(session, game):
@@ -399,16 +371,14 @@ def nickname_form(session, game):
                 games.update(game)
         else: # need a nickname from them
             top_10 = games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
-                        order_by="(end_time - start_time) ASC",
-                        limit=10)
+                order_by="(end_time - start_time) ASC", limit=10)
             if game in top_10:
                 nickname_form = Div(
                     P("You're in the top 10! Set a nickname for the leaderboard:"),
                     Form(Input(type="text",name="nickname", placeholder="Enter your nickname"),
-                            Input(type="submit", value="Save Nickname"),
-                            hx_post=f"/save-nickname/{game.id}",
-                            hx_target="#nickname-area"),
-                )
+                        Input(type="submit", value="Save Nickname"),
+                        hx_post=f"/save-nickname/{game.id}",
+                        hx_target="#nickname-area"))
     return nickname_form
 
 @app.get('/game-summary')
@@ -426,9 +396,9 @@ def game_summary_page(game_id: int, session):
         twitter_share = Div(
             P("Show off your prowess on X/Twitter:"),
             A(Button("Share Game"),
-                        href=twitter_url,
-                        target="_blank",
-                        cls="btn btn-primary twitter-s`hare-button"),
+                href=twitter_url,
+                target="_blank",
+                cls="btn btn-primary twitter-s`hare-button"),
             P(""),)
     content = [
         H3(f"Game {game_id} Summary"),
@@ -439,8 +409,7 @@ def game_summary_page(game_id: int, session):
             nickname_form(session, game),
             id="nickname-area"),
         twitter_share,
-        gif
-    ]
+        gif]
 
     # Twitter meta tags
     metas = [
@@ -448,12 +417,9 @@ def game_summary_page(game_id: int, session):
         Meta(name="twitter:site", content="@johnowhitaker"),
         Meta(name="twitter:title", content=f"Game {game_id} Summary"),
         Meta(name="twitter:description", content=f"Word: {game.word}"),
-        Meta(name="twitter:image", content=f"{domain}/{game.game_gif}" if game.game_gif else f"{domain}/{game.last_drawing}"),
-    ]
+        Meta(name="twitter:image", content=f"{domain}/{game.game_gif}" if game.game_gif else f"{domain}/{game.last_drawing}")]
 
-    return Title("Moodle Game Summary"), *metas, Navbar("leaderboard"),  Main(
-      *content,
-      cls='container')
+    return Title("Moodle Game Summary"), *metas, Navbar("leaderboard"), Main(*content, cls='container')
 
 # When they set a nickname for the leaderbaord
 @app.post("/save-nickname/{game_id}")
@@ -464,8 +430,7 @@ def save_nickname(game_id: int, nickname: str, session):
         games.update(game)
         session['nickname'] = nickname
         return P(f"Player: {game.player_name}")
-    else:
-        return P("You are not authorized to set a nickname for this game.")
+    else: return P("You are not authorized to set a nickname for this game.")
 
 @app.get("/past-games-area")
 def past_games_area(page:int=1):
@@ -473,7 +438,7 @@ def past_games_area(page:int=1):
     games_list = games(where="end_time IS NOT NULL", order_by="end_time DESC", limit=10, offset=(page-1)*10)
     content = Div(*[Img(src=f"/{game.game_gif}", alt=f"game {game.id}") for game in games_list if game.game_gif], id="past-games")
     new_btn = Button("Load More", hx_get=f"/past-games-area?page={page+1}", hx_target="#past-games-area", hx_swap="beforeend",
-                     id="load-more", hx_swap_oob="outerHTML"),
+        id="load-more", hx_swap_oob="outerHTML"),
     return content, new_btn
 
 @app.get('/gallery')
@@ -486,9 +451,7 @@ def spectate():
             P("Some recent games:"),
             Div(content, id="past-games-area"),
             new_btn,
-            cls='content'
-        )
-    )
+            cls='content'))
 
 # TODO - game stats once we have enough games
 @app.get('/stats')
@@ -496,11 +459,9 @@ def stats():
   return Title("Moodle"), Body(
       Navbar('stats'),
       Div(
-        H1('Stats'),
-        P("Coming soon: stats on which models play best!"),
-        cls='content'
-      )
-    )
+          H1('Stats'),
+          P("Coming soon: stats on which models play best!"),
+          cls='content'))
 
 about_md = """## About
 
@@ -522,10 +483,10 @@ will make a good classification problem. Can a model guess from the final image?
 @app.get('/about')
 def about():
   return Title("About"), Body(
-        Navbar("about"),
-        Div(about_md, cls='marked', style='text-align: left;'),
-        A("Back to Home", href="/"),
-        cls='content')
+      Navbar("about"),
+      Div(about_md, cls='marked', style='text-align: left;'),
+      A("Back to Home", href="/"),
+      cls='content')
 
 # Option for us to download the data as a CSV
 @app.get("/download/{table}")
@@ -541,8 +502,7 @@ def download_dbs(table:str):
 
 # For images, CSS, etc.
 @app.get("/{fname:path}.{ext:static}")
-def static(fname: str, ext: str):
-  return FileResponse(f'{fname}.{ext}')
+def static(fname: str, ext: str): return FileResponse(f'{fname}.{ext}')
 
 
 # Threaded guess loop #
@@ -551,7 +511,7 @@ def static(fname: str, ext: str):
 
 ## API clients ##
 import google.generativeai as genai
-from openai import AzureOpenAI, OpenAI
+from openai import OpenAI
 import anthropic
 
 genai.configure(api_key=os.environ.get("G_API_KEY"))
@@ -560,18 +520,13 @@ genai.configure(api_key=os.environ.get("G_API_KEY"))
 #   api_key=os.environ.get("AZURE_KEY"),
 #   api_version="2024-02-01",
 # )
-openai_client = OpenAI(
-    api_key=os.environ.get("OPENAI_API_KEY"),
-)
-anthropic_client = anthropic.Anthropic(
-  api_key=os.environ.get("ANTHROPIC_API_KEY"),
-)
+openai_client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+anthropic_client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
 
 ## Guess functions ##
 def make_prompt(guess_history=None):
     prompt = "Guess the pictionary prompt. Reply with a single word only."
-    if guess_history:
-        prompt += f"\nPast guesses: {', '.join([g['guess'] for g in guess_history])}"
+    if guess_history: prompt += f"\nPast guesses: {', '.join([g['guess'] for g in guess_history])}"
     return prompt
 
 def guess_gemini(image_fn, guess_history=None):
@@ -584,45 +539,24 @@ def guess_gemini(image_fn, guess_history=None):
 def guess_gpt_4o(image_fn, guess_history=None):
     base64_image = base64.b64encode(open(image_fn, 'rb').read()).decode('utf-8')
     completion = openai_client.chat.completions.create(
-    model="gpt-4o-mini", # gpt-4o if Azure since mini not on there yet
-    messages=[{
-        "role":
-        "user",
-        "content": [{
-            "type": "text",
-            "text": make_prompt(guess_history)
-        }, {
-            "type": "image_url",
-            "image_url": {
-                "url": f"data:image/jpeg;base64,{base64_image}"
-            }
-        }]
-    }])
+        model="gpt-4o-mini", # gpt-4o if Azure since mini not on there yet
+        messages=[{
+            "role":
+            "user",
+            "content": [{
+                "type": "text",
+                "text": make_prompt(guess_history)
+            }, {
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:image/jpeg;base64,{base64_image}"}}]}])
     return "4o-mini", completion.choices[0].message.content
 
 def guess_haiku(image_fn, guess_history=None):
   image_bytes = open(image_fn, "rb").read()
   image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-  message = anthropic_client.messages.create(
-      model="claude-3-haiku-20240307",
-      max_tokens=100,
-      temperature=0.5,
-      messages=[{
-          "role":
-          "user",
-          "content": [{
-              "type": "image",
-              "source": {
-                  "type": "base64",
-                  "media_type": "image/png",
-                  "data": image_base64,
-              },
-          }, {
-              "type": "text",
-              "text": make_prompt(guess_history),
-          }],
-      }],
-  )
+  message = anthropic_client.messages.create(model="claude-3-haiku-20240307", max_tokens=100, temperature=0.5,
+      messages=[{"role": "user", "content": [{"type": "image", "source": dict(type="base64", media_type="image/png", data=image_base64)}, {"type": "text", "text": make_prompt(guess_history)}]}])
   caption = message.content[0].text
   return "Haiku", caption
 
@@ -658,53 +592,39 @@ class BackgroundTask(threading.Thread):
         self.func = func
         self.game_idx = game_idx
         self.interval = interval
-    def run(self):
-        # Debug info
-        if self.game_idx is None:
-            if thread_debug: print(f"Task {self.task_name} is starting with func {self.func}")
-        else:
-            if thread_debug: print(f"Task {self.task_name} is starting for game {self.game_idx} with guesser {self.func}")
+    def _run_guess(self):
+        game = active_games[self.game_idx]
+        image_fn = ""
+        if game.last_drawing:
+            with db_lock: image_fn = drawings[game.last_drawing].fn
+        guess_history = [{'guesser': g.guesser, 'guess': g.guess} for g in guesses(where=f"game == {game.id}")]
+        word, game_id = game.word, game.id
+        try:
+            if thread_debug: print(f"Game idx {self.game_idx} is running for game {game_id} with word {word}, image {image_fn}")
+            guesser_name, guess_text = self.func(image_fn, guess_history)
+            guess_text = ''.join(e for e in guess_text.strip().lower() if e.isalnum() or e.isspace())
+            is_correct = guess_text == word
+            recent_guesses.append(dict(guesser=guesser_name, guess=guess_text, correct=is_correct, game=game_id))
+            with db_lock:
+                guesses.insert(Guess(drawing_fn=image_fn, game=game_id, guess=guess_text,
+                    guesser=guesser_name, word=word, correct=is_correct))
+            if thread_debug: print(f"Game idx {self.game_idx} guess by {guesser_name}: {guess_text} (correct: {is_correct})")
+        except Exception as e: print(f"Error: {e}")
 
-        # Run in loop
+    def run(self):
+        if thread_debug:
+            msg = f"with func {self.func}" if self.game_idx is None else f"for game {self.game_idx} with guesser {self.func}"
+            print(f"Task {self.task_name} is starting {msg}")
         while not self.stop_event.is_set():
             start_time = time.time()
             if thread_debug: print(f"Task {self.task_name} is running")
-            if self.game_idx is None:
-                self.func()
-            else:
-                # Threads do nothing if there are not enough active games
-                if self.game_idx >= len(active_games):
-                    time.sleep(1)
-                    continue
-                # Get game info
-                game = active_games[self.game_idx]
-                image_fn  = ""
-                if game.last_drawing:
-                    with db_lock:
-                        drawing = drawings[game.last_drawing]
-                        image_fn = drawing.fn
-                guess_history = guesses(where=f"game == {game.id}")
-                guess_history = [{'guesser': g.guesser, 'guess': g.guess} for g in guess_history]
-                word = game.word
-                game_id = game.id
-                try:
-                    if thread_debug: print(f"Game idx {self.game_idx} is running for game {game_id} with word {word}, image {image_fn}")
-                    guess = self.func(image_fn, guess_history)
-                    guesser_name, guess_text = guess
-                    guess_text = guess_text.strip().lower()
-                    guess_text = ''.join(e for e in guess_text if e.isalnum() or e.isspace())
-                    is_correct = guess_text == word
-                    recent_guesses.append({'guesser': guesser_name, 'guess': guess_text, 'correct': is_correct,'game': game_id})
-                    with db_lock:
-                        guesses.insert(Guess(drawing_fn=image_fn, game=game_id, guess=guess_text,
-                                             guesser=guesser_name, word=word, correct=is_correct))
-                    if thread_debug: print(f"Game idx {self.game_idx} guess by {guesser_name}: {guess_text} (correct: {is_correct})")
-                except Exception as e:
-                    print(f"Error: {e}")
-
+            if self.game_idx is None: self.func()
+            elif self.game_idx >= len(active_games):
+                time.sleep(1)
+                continue
+            else: self._run_guess()
             # Sleep for the remaining time with a bit of randomness added
             time.sleep(max(0, self.interval - (time.time() - start_time)) + random.random() * 0.5)
-
         if thread_debug: print(f"Task {self.task_name} is stopping")
         return True
 

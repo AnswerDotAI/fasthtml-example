@@ -1,13 +1,11 @@
 from fasthtml.common import *
 from fasthtml.oauth import GitHubAppClient, OAuth
 
-client = GitHubAppClient(os.getenv("AUTH_CLIENT_ID"),
-                         os.getenv("AUTH_CLIENT_SECRET"))
+client = GitHubAppClient(os.getenv("AUTH_CLIENT_ID"), os.getenv("AUTH_CLIENT_SECRET"))
 
 class Auth(OAuth):
     def get_auth(self, info, ident, session, state):
-        if info.login=='johnowhitaker':
-            return RedirectResponse('/', status_code=303)
+        if info.login=='johnowhitaker': return RedirectResponse('/', status_code=303)
 
 app = FastHTML()
 oauth = Auth(app, client)
