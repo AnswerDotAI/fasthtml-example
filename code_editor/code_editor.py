@@ -79,7 +79,7 @@ def Toolbar():
 def FileRow(file: File):
     return Li(
         A(
-            file.filename, hx_get=f'/files/{file.id}', target_id="editor-container", hx_swap="innerHTML",
+            file.filename, hx_get=get_file.to(id=file.id), target_id="editor-container", hx_swap="innerHTML",
             hx_on__after_swap="renderEditor()"),
         id=f'file-{file.id}')
 
@@ -95,14 +95,14 @@ def CodeEditor():
         cls="row")
     return Title("Code Editor",), Div(toolbar, main, cls="container-fluid"), Script(NotStr(js_code))
 
-@rt("/")
-def get(): return CodeEditor()
+@rt
+def index(): return CodeEditor()
 
-@rt("/files/{id}")
-def get(id:int): return Div(files[id].content, id="editor", cls="ace_editor ace-tm")
+@rt
+def get_file(id:int): return Div(files[id].content, id="editor", cls="ace_editor ace-tm")
 
-@rt("/save")
-def post(filename: str, content: str):
+@rt
+def save(filename: str, content: str):
     file = File(filename=filename, content=content, id=len(files()) + 1)
     files.insert(file)
     return FileRow(file)

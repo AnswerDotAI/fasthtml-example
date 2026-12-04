@@ -25,7 +25,7 @@ function sendCanvasData() {
     const formData = new FormData();
     formData.append('image', blob, 'canvas.png');
 
-    fetch('/process-canvas', {
+    fetch('/process_canvas', {
       method: 'POST',
       body: formData,
     }).then(response => response.json())
@@ -40,7 +40,7 @@ function sendCanvasData() {
 The server receives the image data, processes it with the Anthropic model, and sends back the caption.
 
 ```python
-@app.post("/process-canvas")
+@rt
 async def process_canvas(image: str):
     image_bytes = await image.read()
     image_base64 = base64.b64encode(image_bytes).decode('utf-8')

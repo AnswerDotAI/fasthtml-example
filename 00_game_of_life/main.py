@@ -43,21 +43,21 @@ def Grid():
     for y, row in enumerate(game_state['grid']):
         for x, cell in enumerate(row):
             cell_class = 'alive' if cell else 'dead'
-            cell = Div(cls=f'cell {cell_class}', hx_put='/update', hx_vals={'x': x, 'y': y}, hx_swap='none', hx_target='#gol', hx_trigger='click')
+            cell = Div(cls=f'cell {cell_class}', hx_post='/update', hx_vals={'x': x, 'y': y}, hx_swap='none', hx_target='#gol', hx_trigger='click')
             cells.append(cell)
     return Div(*cells, id='grid')
 
 def Home():
     gol = Div(Grid(), id='gol', cls='row center-xs')
-    run_btn = Button('Run', id='run', cls='col-xs-2', hx_put='/run', hx_target='#gol', hx_swap='none')
-    pause_btn = Button('Pause', id='pause', cls='col-xs-2', hx_put='/pause', hx_target='#gol', hx_swap='none')
-    reset_btn = Button('Reset', id='reset', cls='col-xs-2', hx_put='/reset', hx_target='#gol', hx_swap='none')
+    run_btn = Button('Run', id='run', cls='col-xs-2', hx_post='/run', hx_target='#gol', hx_swap='none')
+    pause_btn = Button('Pause', id='pause', cls='col-xs-2', hx_post='/pause', hx_target='#gol', hx_swap='none')
+    reset_btn = Button('Reset', id='reset', cls='col-xs-2', hx_post='/reset', hx_target='#gol', hx_swap='none')
     main = Main(gol, Div(run_btn, pause_btn, reset_btn, cls='row center-xs'), hx_ws_connect="/gol")
     footer = Footer(P('Made by Nathan Cooper. Check out the code', AX('here', href='https://github.com/AnswerDotAI/fasthtml-example/tree/main/game_of_life', target='_blank')))
     return Title('Game of Life'), main, footer
 
-@rt('/')
-def get(): return Home()
+@rt
+def index(): return Home()
 
 player_queue = []
 async def update_players():
@@ -67,8 +67,8 @@ async def update_players():
 async def on_connect(send): player_queue.append(send)
 async def on_disconnect(send): await update_players()
 
-@app.ws('/gol', conn=on_connect, disconn=on_disconnect)
-async def ws(msg:str, send): pass
+@app.ws(conn=on_connect, disconn=on_disconnect)
+async def gol(msg:str, send): pass
 
 @app.startup(bg=True)
 async def background_task():
@@ -78,23 +78,23 @@ async def background_task():
             await update_players()
         await asyncio.sleep(1.0)
 
-@rt('/update')
-async def put(x: int, y: int):
+@rt
+async def update(x: int, y: int):
     game_state['grid'][y][x] = 1 if game_state['grid'][y][x] == 0 else 0
     await update_players()
 
-@rt('/run')
-async def put():
+@rt
+async def run():
     game_state['running'] = True
     await update_players()
 
-@rt("/reset")
-async def put():
+@rt
+async def reset():
     game_state['grid'] = [[0 for _ in range(20)] for _ in range(20)]
     game_state['running'] = False
     await update_players()
 
-@rt('/pause')
-async def put():
+@rt
+async def pause():
     game_state['running'] = False
     await update_players()

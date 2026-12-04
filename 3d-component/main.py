@@ -11,8 +11,8 @@ hdrs = [Style('''* { box-sizing: border-box; }
 app = FastHTML(hdrs=hdrs)
 rt = app.route
 
-@rt('/')
-def get():
+@rt
+def index():
     url1 = "https://images.unsplash.com/photo-1557672199-6e8c8b2b8fff"
     url2 = "https://ucarecdn.com/35a0e8a7-fcc5-48af-8a3f-70bb96ff5c48/-/preview/750x1000/"
     cards = [playing_card(*o) for o in [('clubs','jack'), ('hearts','queen'), ('spades','king')]]
@@ -22,7 +22,7 @@ def get():
             card_3d('Components!', url2, 1.5, left_align=True, hx_get='/click')),
         Div(*cards))
 
-@rt('/click')
-def get(): return P('Clicked!')
+@rt
+def click(): return P('Clicked!')
 
 serve()

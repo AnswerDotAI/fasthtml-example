@@ -29,21 +29,23 @@ gridlink = Link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/f
 
 # Our FastHTML app
 app = FastHTML(hdrs=(picolink, gridlink))
+rt = app.route
+app.static_route_exts()
 
 # Main page
-@app.get("/")
-def home(session):
+@rt
+def index(session):
     if 'session_id' not in session: session['session_id'] = str(uuid.uuid4())
     inp = Input(id="new-prompt", name="prompt", placeholder="Enter a prompt")
     add = Form(
         Group(inp, Button("Generate")),
-        hx_post="/", target_id='gen-list', hx_swap="afterbegin")
+        hx_post="/generate", target_id='gen-list', hx_swap="afterbegin")
     gen_containers = [generation_preview(g, session) for g in gens(limit=10, where=f"session_id == '{session['session_id']}'")]
     gen_list = Div(*gen_containers[::-1], id='gen-list', cls="row") # flexbox container: class = row
     return Title('Image Generation Demo'), Main(
         H1('Image Generation Demo (Sessions, Credits)'),
         P("Hello", str(session)),
-        get_balance(),  # Live-updating balance
+        balance(),  # Live-updating balance
         P(A("Buy 50 more", href="/buy_global"), " to share ($1)"),
         add, gen_list, cls='container')
 
@@ -59,27 +61,24 @@ def generation_preview(g, session):
         Div(P(B("Prompt: "), g.prompt, cls="card-text"), cls="card-body")),
         id=f'gen-{g.id}',
         cls=grid_cls)
-  return Div(f"Generating with prompt '{g.prompt}'...", id=f'gen-{g.id}', hx_get=f"/gens/{g.id}", hx_trigger="every 2s",
+  return Div(f"Generating with prompt '{g.prompt}'...", id=f'gen-{g.id}', hx_get=preview.to(id=g.id), hx_trigger="every 2s",
       hx_swap="outerHTML", cls=grid_cls)
 
 # A pending preview keeps polling this route until we return the image preview
-@app.get("/gens/{id}")
+@rt
 def preview(id:int, session): return generation_preview(gens.get(id), session)
 
 # Likewise we poll to keep the balance updated
-@app.get("/balance")
-def get_balance():
+@rt
+def balance():
   return Div(P(f"Global balance: {global_balance} credits"),
       id='balance', hx_get="/balance",
       hx_trigger="every 2s", hx_swap="outerHTML")
 
-# For images, CSS, etc.
-@app.get("/{fname:path}.{ext:static}")
-def static(fname:str, ext:str): return FileResponse(f'{fname}.{ext}')
 
 # Generation route
-@app.post("/")
-def post(prompt: str, session):
+@rt
+def generate(prompt: str, session):
 
     # Check for session ID
     if 'session_id' not in session: return "No session ID"
@@ -114,8 +113,8 @@ def generate_and_save(prompt, id, folder):
 
 # Stripe
 # We send the user here to buy credits
-@app.get("/buy_global")
-def buy_credits(session):
+@rt
+def buy_global(session):
   if not 'session_id' in session: return "Error no session id"
   # Create Stripe Checkout Session
   s = stripe.checkout.Session.create(payment_method_types=['card'],
@@ -127,12 +126,12 @@ def buy_credits(session):
 
 
 # STRIPE sends the USER here after a payment was canceled.
-@app.get("/cancel")
+@rt
 def cancel(): return P(f'Cancelled.', A('Return Home', href='/'))
 
 
 # STRIPE sends the USER here after a payment was 'successful'.
-@app.get("/success")
+@rt
 def success(): return P(f'Success!', A('Return Home', href='/'))
 
 

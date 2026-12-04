@@ -7,8 +7,8 @@ This example shows a simple image classification app. A form with a file input f
 You could also get the image from the request manually, like so:
 
 ```python
-@app.post("/classify")
-async def handle_classify(request):
+@rt
+async def classify(request):
     data = await request.form()
     image = data["image"]
     ...

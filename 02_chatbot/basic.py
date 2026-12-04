@@ -6,6 +6,7 @@ from claudette import *
 hdrs = (picolink, Script(src="https://cdn.tailwindcss.com"),
     Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css"))
 app = FastHTML(hdrs=hdrs, cls="p-4 max-w-lg mx-auto")
+rt = app.route
 
 # Set up a chat model (https://claudette.answer.ai/)
 cli = Client(models[-1])
@@ -27,7 +28,7 @@ def ChatInput():
         cls="input input-bordered w-full", hx_swap_oob='true')
 
 # The main screen
-@app.get
+@rt
 def index():
     page = Form(hx_post=send, hx_target="#chatlist", hx_swap="beforeend")(
         Div(id="chatlist", cls="chat-box h-[73vh] overflow-y-auto"),
@@ -36,7 +37,7 @@ def index():
     return Titled('Chatbot Demo', page)
 
 # Handle the form submission
-@app.post
+@rt
 def send(msg:str, messages:list[str]=None):
     if not messages: messages = []
     messages.append(msg.rstrip())

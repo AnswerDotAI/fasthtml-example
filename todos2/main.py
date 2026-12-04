@@ -55,13 +55,13 @@ def post(login:Login, sess):
     sess['auth'] = u.name
     return RedirectResponse('/', status_code=303)
 
-@app.get("/logout")
+@rt
 def logout(sess):
     del sess['auth']
     return login_redir
 
-@rt("/")
-def get(auth):
+@rt
+def index(auth):
     title = f"{auth}'s Todo list"
     cts = Container(
         Grid(H1(title),

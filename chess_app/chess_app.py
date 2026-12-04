@@ -59,7 +59,7 @@ def _square(row, col, lmoves, selected):
         move = f'{selected}{pos}'
         print(move)
         if chess.Move.from_uci(move) in cboard.legal_moves:
-            return Div(id=pos, cls=cls, hx_put="/move", hx_vals={'move': move},
+            return Div(id=pos, cls=cls, hx_post="/move", hx_vals={'move': move},
                 hx_swap='outerHTML', hx_target='#chess-board', hx_trigger='click')
     return Div(id=pos, cls=cls)
 
@@ -73,19 +73,19 @@ def Home():
         Board(),
         hx_ws_connect="/chess")
 
-@rt("/")
-def get(): return Home()
+@rt
+def index(): return Home()
 
-@rt('/select')
-async def post(col: str, row: str):
+@rt
+async def select(col: str, row: str):
     global cboards
     lmoves = []
     for m in cboard.legal_moves:
         if str(m).startswith(f'{col}{row}'): lmoves.append(str(m)[2:])
     return Board(lmoves=lmoves, selected=f'{col}{row}')
 
-@rt('/move')
-async def put(move: str):
+@rt
+async def move(move: str):
     global cboards
     cboard.push_san(move)
     for player in player_queue: await player.send_text(to_xml(Board()(hx_swap_oob='true')))

@@ -7,9 +7,10 @@ if not key: raise ValueError("Please set the ANTHROPIC_API_KEY environment varia
 client = anthropic.Anthropic(api_key=key)
 
 app = FastHTML(hdrs=(picolink, Script(open("canvas.js").read(), type="module")))
+rt = app.route
 
-@app.get("/")
-def home():
+@rt
+def index():
     return Title('Drawing Demo'), Main(
         H1("Haiku Canvas Demo"),
         Canvas(id="drawingCanvas", width="500", height="500",
@@ -17,7 +18,7 @@ def home():
         Div("Draw something", id="caption"), cls='container')
 
 
-@app.post("/process-canvas")
+@rt
 async def process_canvas(image: str):
     image_bytes = await image.read()
     image_base64 = base64.b64encode(image_bytes).decode('utf-8')

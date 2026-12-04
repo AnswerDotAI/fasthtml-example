@@ -6,8 +6,8 @@ app,rt = fast_app(live=True)
 @flexiclass
 class MyForm: a:bool; dt:date
 
-@rt("/")
-def home():
+@rt
+def index():
     return (Form(Button("Submit"), hx_post="/process", hx_target='#result')(
         Input(name="a", type="checkbox"),
         Input(name="dt", type="date")),

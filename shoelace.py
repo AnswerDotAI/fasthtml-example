@@ -13,8 +13,8 @@ def icon(nm, text, **kw): return SlIcon(slot='prefix', name=nm, **kw), text
 def menu(nm, text, path): return SlMenuItem(*icon(nm, text), cls='rounded-md', hx_get=path)
 def breadcrumbs(*crumbs): return SlBreadcrumb(*map(SlBreadcrumbItem, crumbs))
 
-@rt('/')
-def get():
+@rt
+def index():
     return Title('My Shoelace App'), Div(
         Header(
             Div(*icon('lightning-charge-fill', 'My Shoelace App', cls='mr-2'),
@@ -44,25 +44,23 @@ def get():
             cls='flex flex-1 overflow-hidden'),
         cls='h-full flex flex-col bg-gray-50')
 
-@rt('/detl')
-def get(title:str): return Div(f'Details for {title}')
+@rt
+def detl(title:str): return Div(f'Details for {title}')
 
 def metric_card(title, value, trend):
     return SlCard(
-        Div(title, cls='text-sm text-gray-600 mb-1', hx_get=f'/detl?title={title}', hx_target='#details'),
+        Div(title, cls='text-sm text-gray-600 mb-1', hx_get=detl.to(title=title), hx_target='#details'),
         Div(value, cls='text-3xl font-bold mb-1'),
         Div(trend, cls='text-xs text-green-600'),
         cls='flex flex-col justify-between')
 
+@rt
 def users(): return metric_card('Total Users', '1,234', '+5.2% from last week')
 
-@rt('/users')
-def get(): return users()
+@rt
+def rev(): return metric_card('Revenue', '$12,345', '+2.4% from last month')
 
-@rt('/rev')
-def get(): return metric_card('Revenue', '$12,345', '+2.4% from last month')
-
-@rt('/proj')
-def get(): return metric_card('Active Projects', '42', '3 new this week')
+@rt
+def proj(): return metric_card('Active Projects', '42', '3 new this week')
 
 serve()

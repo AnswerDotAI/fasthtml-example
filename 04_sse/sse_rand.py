@@ -5,10 +5,10 @@ from starlette.responses import StreamingResponse
 
 app, rt = fast_app(exts='sse4')
 
-@rt("/")
-def get():
+@rt
+def index():
     return Titled("SSE Random Number Generator",
-        Div("Random numbers coming...", hx_sse_connect="/number-stream"))
+        Div("Random numbers coming...", hx_sse_connect="/number_stream"))
 
 async def number_generator():
     "Generate a random number every second"
@@ -16,8 +16,8 @@ async def number_generator():
         yield sse_message(Div(random.randint(1, 100)))
         await asyncio.sleep(1)
 
-@rt("/number-stream")
-async def get():
+@rt
+async def number_stream():
     "Send random numbers to all connected clients every second"
     return StreamingResponse(number_generator(), media_type="text/event-stream")
 

@@ -27,16 +27,17 @@ if ratings not in db.t: ratings.create(id=int, sample_id=str, rating=str, rater=
 
 # The app
 app = FastHTML(hdrs=(picolink,))
+rt = app.route
 
 # Landing Page
-@app.get("/")
-def home():
+@rt
+def index():
     return Title('Home'), Main(H1('Welcome to the home page!'), 
         P("Click this link to start rating data.", A("Rate", href="/rate")),
         P("You can get the ratings here:", A("Download", href="/download_db")),
         cls='container')
 
-@app.get("/download_db")
+@rt
 def download_db():
     # Guess who prefers pandas to SQL...
     df = pd.DataFrame(ratings())
@@ -47,7 +48,7 @@ def download_db():
     return FileResponse("data/ratings.csv", media_type='text/csv', filename="ratings.csv")
 
 # Main page (rate samples)
-@app.get("/rate")
+@rt
 def rate(session):
     if 'id' not in session: session['id'] = str(uuid.uuid4())
     # Pick an unrated sample
@@ -60,13 +61,13 @@ def rate(session):
         P("Source: ", sample.source),
         Div(
             "Select a label:",
-            A('Good', href=f"/rate/{sample.id}/good"),
-            A('Ok', href=f"/rate/{sample.id}/ok"),
-            A('Bad', href=f"/rate/{sample.id}/bad")),
+            A('Good', href=rate_sample.to(id=sample.id, label='good')),
+            A('Ok', href=rate_sample.to(id=sample.id, label='ok')),
+            A('Bad', href=rate_sample.to(id=sample.id, label='bad'))),
         Br(), P(sample.text), cls='container')
 
-@app.get("/rate/{id}/{label}")
-def rate(id: str, label: str, session):
+@rt
+def rate_sample(id: str, label: str, session):
     if 'id' not in session: return RedirectResponse("/rate")
     sample = samples[id]
     if sample:

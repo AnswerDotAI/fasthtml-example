@@ -26,36 +26,37 @@ def before(req, session):
 bware = Beforeware(before, skip=['/login', '/auth_redirect'])
 
 app = FastHTML(before=bware)
+rt = app.route
 
 # Homepage (only visible if logged in)
-@app.get('/')
-def home(auth):
+@rt
+def index(auth):
     return Div(
         P("Count demo"),
         P(f"Count: ", Span(user_counts[auth].count, id='count')),
         Button('Increment', hx_get='/increment', hx_target='#count'),
         P(A('Logout', href='/logout'))) # Link to log out
 
-@app.get('/increment')
+@rt
 def increment(auth):
     c = user_counts[auth]
     c.count += 1
     return user_counts.upsert(c).count
 
 # The login page has a link to the GitHub login page.
-@app.get('/login')
+@rt
 def login(request):
     redir = redir_url(request, redir_path)
     return Div(P("You are not logged in."), A('Log in with GitHub', href=client.login_link(redir)))
 
 # To log out, we just remove the user_id from the session.
-@app.get('/logout')
+@rt
 def logout(session):
     session.pop('user_id', None)
     return RedirectResponse('/login', status_code=303)
 
 # The redirect page is where the user is sent after logging in.
-@app.get('/auth_redirect')
+@rt
 def auth_redirect(code: str, request, session, state: str = None):
     redir = redir_url(request, redir_path)
     if not code: return "No code provided!"

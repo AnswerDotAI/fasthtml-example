@@ -9,6 +9,7 @@ from starlette.responses import StreamingResponse
 tlink = (Script(src="https://cdn.tailwindcss.com"),)
 dlink = Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css")
 app = FastHTML(hdrs=(tlink, dlink, picolink), exts='sse4', live=True)
+rt = app.route
 
 # Set up a chat model client and list of messages (https://claudette.answer.ai/)
 cli = Client(models[-1])
@@ -56,8 +57,8 @@ def ChatInput():
 
 
 # The main screen
-@app.route("/")
-def get():
+@rt
+def index():
     page = Body(
         H1("Chatbot SSE (server-sent events) Demo"),
         Div(
@@ -66,7 +67,7 @@ def get():
             cls="chat-box h-[73vh] overflow-y-auto"),
         Form(
             Group(ChatInput(), Button("Send", cls="btn btn-primary")),
-            hx_post="/send-message",
+            hx_post="/send_message",
             hx_target="#chatlist",
             hx_swap="beforeend",
             cls="flex space-x-2 mt-2"),
@@ -74,17 +75,17 @@ def get():
     return Title("Chatbot Demo"), page
 
 
-@app.get("/get-message")
+@rt
 async def get_message(): return StreamingResponse(message_generator(), media_type="text/event-stream")
 
 
-@app.post("/send-message")
+@rt
 def send_message(msg: str):
     messages.append({"role": "user", "content": msg})
     user_msg = Div(ChatMessage(len(messages) - 1))
     messages.append({"role": "assistant", "content": ""})
-    # The returned assistant message uses the SSE extension, connect to the /get-message endpoint and get all messages until the close event
-    assistant_msg = Div(ChatMessage(len(messages) - 1, hx_sse_connect="/get-message", hx_sse_close="close", hx_swap="beforeend"))
+    # The returned assistant message uses the SSE extension, connect to the /get_message endpoint and get all messages until the close event
+    assistant_msg = Div(ChatMessage(len(messages) - 1, hx_sse_connect="/get_message", hx_sse_close="close", hx_swap="beforeend"))
     return user_msg, assistant_msg, ChatInput()
 
 serve()

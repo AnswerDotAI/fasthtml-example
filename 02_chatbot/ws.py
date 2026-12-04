@@ -7,6 +7,7 @@ import asyncio
 tlink = Script(src="https://cdn.tailwindcss.com"),
 dlink = Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css")
 app = FastHTML(hdrs=(tlink, dlink, picolink), exts='ws')
+rt = app.route
 
 # Set up a chat model client and list of messages (https://claudette.answer.ai/)
 cli = Client(models[-1])
@@ -27,8 +28,8 @@ def ChatInput():
     return Input(type="text", name='msg', id='msg-input', placeholder="Type a message", cls="input input-bordered w-full", hx_swap_oob='true')
 
 # The main screen
-@app.route("/")
-def get():
+@rt
+def index():
     page = Body(H1('Chatbot Demo'),
         Div(*[ChatMessage(msg) for msg in messages],
             id="chatlist", cls="chat-box h-[73vh] overflow-y-auto"),
@@ -39,8 +40,8 @@ def get():
     return Title('Chatbot Demo'), page
 
 
-@app.ws('/wscon')
-async def ws(msg:str, send):
+@app.ws
+async def wscon(msg:str, send):
 
     # Send the user message to the user (updates the UI right away)
     messages.append({"role":"user", "content":msg.rstrip()})

@@ -34,8 +34,8 @@ def Article(s):
         cls="article")
 
 
-@rt("/")
-async def get():
+@rt
+async def index():
     latest_summaries = summaries(order_by='-created_at', limit=20)
     return Title("CoolHN"), Body(
         H1("AI Summarized Hacker News"),

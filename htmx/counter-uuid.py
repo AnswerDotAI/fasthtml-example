@@ -8,8 +8,8 @@ def Incrementer(start=0, btn_txt='Increment'):
         out := Output(start),
         Button(btn_txt, hx_on_click=f"{out}.value++"))
 
-@rt("/")
-def get(): return Titled('Uuid Incrementer', Incrementer(), Incrementer(5, 'Do it'))
+@rt
+def index(): return Titled('Uuid Incrementer', Incrementer(), Incrementer(5, 'Do it'))
 
 serve()
 

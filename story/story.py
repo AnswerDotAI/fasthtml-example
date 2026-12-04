@@ -29,6 +29,5 @@ def get_app(hdrs=None, *args, **kwargs):
     if hdrs is None: hdrs=[]
     hdrs.append(Link(rel="stylesheet", href="assets/css/main.css"))
     app = FastHTML(hdrs=hdrs, *args, **kwargs)
-    @app.get("/{fname:path}.{ext:static}")
-    def static(fname:str, ext:str): return FileResponse(f'{fname}.{ext}')
+    app.static_route_exts()
     return app, app.route

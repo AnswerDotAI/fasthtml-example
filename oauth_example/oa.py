@@ -9,12 +9,13 @@ class Auth(OAuth):
         if info.email_verified and email.split('@')[-1]=='answer.ai': return RedirectResponse('/', status_code=303)
 
 app = FastHTML()
+rt = app.route
 oauth = Auth(app, cli)
 
-@app.get('/')
-def home(auth): return P('Logged in!'), A('Log out', href='/logout')
+@rt
+def index(auth): return P('Logged in!'), A('Log out', href='/logout')
 
-@app.get('/login')
+@rt
 def login(req): return Div(P("Not logged in"), A('Log in', href=oauth.login_link(req)))
 
 serve()

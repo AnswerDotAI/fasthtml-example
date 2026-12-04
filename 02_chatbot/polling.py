@@ -6,6 +6,7 @@ from claudette import *
 tlink = Script(src="https://cdn.tailwindcss.com"),
 dlink = Link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/daisyui@4.11.1/dist/full.min.css")
 app = FastHTML(hdrs=(tlink, dlink, picolink))
+rt = app.route
 
 # Set up a chat model client and list of messages (https://claudette.answer.ai/)
 cli = Client(models[-1])
@@ -19,15 +20,15 @@ def ChatMessage(msg_idx):
     bubble_class = "chat-bubble-primary" if msg['role']=='user' else 'chat-bubble-secondary'
     chat_class = "chat-end" if msg['role']=='user' else 'chat-start'
     generating = 'generating' in messages[msg_idx] and messages[msg_idx]['generating']
-    stream_args = dict(hx_trigger="every 0.1s", hx_swap="outerHTML", hx_get=f"/chat_message/{msg_idx}")
+    stream_args = dict(hx_trigger="every 0.1s", hx_swap="outerHTML", hx_get=chat_message.to(msg_idx=msg_idx))
     return Div(Div(msg['role'], cls="chat-header"),
         Div(text, cls=f"chat-bubble {bubble_class}"),
         cls=f"chat {chat_class}", id=f"chat-message-{msg_idx}",
         **stream_args if generating else {})
 
 # Route that gets polled while streaming
-@app.get("/chat_message/{msg_idx}")
-def get_chat_message(msg_idx:int):
+@rt
+def chat_message(msg_idx:int):
     if msg_idx >= len(messages): return ""
     return ChatMessage(msg_idx)
 
@@ -37,13 +38,13 @@ def ChatInput():
     return Input(type="text", name='msg', id='msg-input', placeholder="Type a message", cls="input input-bordered w-full", hx_swap_oob='true')
 
 # The main screen
-@app.route("/")
-def get():
+@rt
+def index():
     page = Body(H1('Chatbot Demo'),
         Div(*[ChatMessage(i) for i in range(len(messages))],
             id="chatlist", cls="chat-box h-[73vh] overflow-y-auto"),
         Form(Group(ChatInput(), Button("Send", cls="btn btn-primary")),
-            hx_post="/", hx_target="#chatlist", hx_swap="beforeend",
+            hx_post="/send", hx_target="#chatlist", hx_swap="beforeend",
             cls="flex space-x-2 mt-2",
         ), cls="p-4 max-w-lg mx-auto")
     return Title('Chatbot Demo'), page
@@ -55,8 +56,8 @@ def get_response(r, idx):
     messages[idx]["generating"] = False
 
 # Handle the form submission
-@app.post("/")
-def post(msg:str):
+@rt
+def send(msg:str):
     idx = len(messages)
     messages.append({"role":"user", "content":msg.rstrip()})
     r = cli(messages, sp=sp, stream=True) # Send message to chat model (with streaming)

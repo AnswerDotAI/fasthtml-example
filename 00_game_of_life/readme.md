@@ -59,25 +59,25 @@ def Grid():
     for y, row in enumerate(game_state['grid']):
         for x, cell in enumerate(row):
             cell_class = 'alive' if cell else 'dead'
-            cell = Div(cls=f'cell {cell_class}', hx_put='/update', hx_vals={'x': x, 'y': y}, hx_swap='none', hx_target='#gol', hx_trigger='click')
+            cell = Div(cls=f'cell {cell_class}', hx_post='/update', hx_vals={'x': x, 'y': y}, hx_swap='none', hx_target='#gol', hx_trigger='click')
             cells.append(cell)
     return Div(*cells, id='grid')
 
-@rt('/update')
-def put(x: int, y: int):
+@rt
+async def update(x: int, y: int):
     game_state['grid'][y][x] = 1 if game_state['grid'][y][x] == 0 else 0
     await update_players()
 ```
 
-Above is a component for representing the game's state that the user can interact with and update on the server using cool HTMX features such as `hx_vals` for determining which cell was clicked to make it dead or alive. We use `hx_put` to send a PUT request to the server to update the game state rather than a POST request, which would have returned a new Grid component with the updated state since we want to handle that via websockets so all clients can see the changes rather than only the client that initiated the change.
+Above is a component for representing the game's state that the user can interact with and update on the server using cool HTMX features such as `hx_vals` for determining which cell was clicked to make it dead or alive. We use `hx_post='/update'` with `hx_swap='none'` so the update is broadcast via websockets to all connected clients rather than only swapping the client that initiated the change.
 
 ### FastHTML and WebSocket Integration
 
 FastHTML handles WebSocket connections with ease:
 
 ```python
-@app.ws('/gol', conn=on_connect, disconn=on_disconnect)
-def ws(msg:str, send): pass
+@app.ws(conn=on_connect, disconn=on_disconnect)
+async def gol(msg:str, send): pass
 
 player_queue = []
 async def on_connect(send): player_queue.append(send)

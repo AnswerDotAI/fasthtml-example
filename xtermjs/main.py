@@ -46,8 +46,8 @@ app, rt = fast_app(hdrs=hdrs,routes=(Mount('/static', StaticFiles(directory=f'./
 async def on_conn(send):  term.spawn(send)
 async def on_disconn(*_): term.stop()
 
-@app.ws('/ws', conn=on_conn, disconn=on_disconn)
-async def on_message(msg:str='', cols:int=0, rows:int=0):
+@app.ws(conn=on_conn, disconn=on_disconn)
+async def ws(msg:str='', cols:int=0, rows:int=0):
     'Write incoming message to existing PTY, then read from it.'
     if msg: term.write(msg)
     elif cols and term.fd: fcntl.ioctl(term.fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))

@@ -2,9 +2,10 @@ from fasthtml.common import *
 from fasthtml.pico import *
 
 app = FastHTML(hdrs=(picolink, MarkdownJS(), HighlightJS()))
+rt = app.route
 
-@app.route("/")
-def get():
+@rt
+def index():
     title = 'Code Snippet Example'
     code_text = open(__file__, 'r').read()
     md = Div(f"""### Usage:

@@ -47,10 +47,10 @@ Each todo item is rendered as an HTML component:
 ```python
 @patch
 def __ft__(self:Todo):
-    show = AX(self.title, f'/todos/{self.id}', id_curr)
-    edit = AX('edit',     f'/edit/{self.id}' , id_curr)
+    ashow = AX(self.title, retr.to(id=self.id), id_curr)
+    aedit = AX('edit',     edit.to(id=self.id), id_curr)
     dt = ' ✅' if self.done else ''
-    return Li(show, dt, ' | ', edit, id=tid(self.id))
+    return Li(ashow, dt, ' | ', aedit, id=tid(self.id))
 ```
 
 This method defines how each Todo object is displayed, including its title, completion status, and edit link. We are taking advantage of monkey patching via the `@patch` decorator to add new functionality to the Todo class. If you want to learn more about monkey patching, check out this [article](https://en.wikipedia.org/wiki/Monkey_patch).
@@ -62,10 +62,10 @@ Here is how we setup the form for adding new todos:
 ```python
 def mk_input(**kw): return Input(id="new-title", name="title", placeholder="New Todo", **kw)
 
-@rt("/")
-def get():
+@rt
+def index():
     add = Form(Group(mk_input(), Button("Add")),
-               hx_post="/", target_id='todo-list', hx_swap="beforeend")
+               hx_post=create, target_id='todo-list', hx_swap="beforeend")
     card = Card(Ul(*todos(), id='todo-list'),
                 header=add, footer=Div(id=id_curr)),
     title = 'Todo list'
@@ -79,11 +79,11 @@ This creates an input field and "Add" button, which uses HTMX to post new todos 
 Editing a todo item is handled by this route which takes the todo's id as a parameter:
 
 ```python
-@rt("/edit/{id}")
-def get(id:int):
+@rt
+def edit(id:int):
     res = Form(Group(Input(id="title"), Button("Save")),
         Hidden(id="id"), CheckboxX(id="done", label='Done'),
-        hx_put="/", hx_swap="outerHTML", target_id=tid(id), id="edit")
+        hx_post=replace, hx_swap="outerHTML", target_id=tid(id), id="edit")
     return fill_form(res, todos.get(id))
 ```
 
@@ -93,11 +93,11 @@ This allows us to dynamically fill the form with the todo's current data, allowi
 
 ### Deleting Todos
 
-Similarly, we can do the same for deleting todos, except we use the `delete` method instead of `get`:
+Similarly, we delete todos via a `remove` route taking the todo's id:
 
 ```python
-@rt("/todos/{id}")
-def delete(id:int):
+@rt
+def remove(id:int):
     todos.delete(id)
     return clear(id_curr)
 ```

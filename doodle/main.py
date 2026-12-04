@@ -7,11 +7,13 @@ style = Link(rel="stylesheet", href="doodle.css")
 font = Style("""@import url('https://fonts.googleapis.com/css2?family=Short+Stack&display=swap');""")
 body_style = "max-width: 700px; background-color: lavender; font-family: 'Short Stack', cursive;"
 app = FastHTML(hdrs=(style, font))
+rt = app.route
+app.static_route_exts()
 
 
 # Main page
-@app.get("/")
-def home():
+@rt
+def index():
     inp = Input(id="new-prompt", name="prompt", placeholder="Enter a prompt")
     add = Form(
         Group(inp, Button("Generate")),
@@ -32,9 +34,6 @@ def home():
     return Title('Image Generation Demo'), Body(H1('Magic Image Generation'), add, gen_list, f, 
         cls='doodle', style=body_style)
 
-# For images, CSS, etc.
-@app.get("/{fname:path}.{ext:static}")
-def static(fname:str, ext:str): return FileResponse(f'{fname}.{ext}')
 
 
 if __name__ == '__main__': uvicorn.run("main:app", host='0.0.0.0', port=8000, reload=True)

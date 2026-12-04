@@ -8,7 +8,7 @@ app,rt = fast_app(exts='sse4')
 def index():
     return Titled("SSE Random Number Generator",
         P("Generate pairs of random numbers, as the list grows scroll downwards."),
-        Div(hx_sse_connect="/number-stream", hx_swap="beforeend show:bottom"))
+        Div(hx_sse_connect="/number_stream", hx_swap="beforeend show:bottom"))
 
 shutdown_event = signal_shutdown()
 async def number_generator():
@@ -17,7 +17,7 @@ async def number_generator():
         yield sse_message(data)
         await sleep(1)
 
-@rt("/number-stream")
-async def get(): return EventStream(number_generator())
+@rt
+async def number_stream(): return EventStream(number_generator())
 serve()
 

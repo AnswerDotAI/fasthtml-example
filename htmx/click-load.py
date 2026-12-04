@@ -12,8 +12,8 @@ def mk_row():
 
 def set_busy(b): return f"event.detail.elt.setAttribute('aria-busy', '{b}' )"
 
-@rt('/')
-def get():
+@rt
+def index():
     return Titled('Click load demo',
         PicoBusy(),
         P(I('Loading is delayed by 1 second to demonstrate use of "aria-busy" loading spinner in Pico.')),
@@ -23,8 +23,8 @@ def get():
         Button('Load Another Agent...',
             hx_get='/more', hx_target='#agents', hx_swap='beforeend', cls='btn primary'))
 
-@rt('/more')
-async def get():
+@rt
+async def more():
     await sleep(1)
     return mk_row()
 

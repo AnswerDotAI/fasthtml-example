@@ -45,6 +45,8 @@ js = Script(open('multiplayer.js').read())
 confetti = Script(src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js")
 sakura = Style(open('modified_sakura.css').read(), type="text/css", rel="stylesheet")
 app = FastHTML(hdrs=[sakura, css, js, confetti, MarkdownJS()], before=bware)
+rt = app.route
+app.static_route_exts()
 
 # Set up the database with the tables we need
 db = database('data/moodle.db')
@@ -101,15 +103,15 @@ def Navbar(page="home"):
 
     return Div(nav, navbar_script, cls='navbar-container')
 
-@app.get('/')
-def home(session):
+@rt
+def index(session):
   return Title("Moodle"), Body(
       Navbar(),
       Div( # Most of the action is in the active area
           active_area(session),
           cls='content'))
 
-@app.get('/active_area')
+@rt
 def active_area(session, last_game_id:int=None):
 
     # Add any players in the queue to active games if there are free games
@@ -130,7 +132,7 @@ def active_area(session, last_game_id:int=None):
                 Canvas(id="drawingCanvas", width="512", height="512", cls='actitem canvas'), # TODO style this
                 Div(Div(B("Recent guesses:"), cls="guess", style="margin-bottom: 0.5rem;"),
                     Div(id="guess-area",
-                        hx_trigger="every 0.3s", hx_get="/guesses",
+                        hx_trigger="every 0.3s", hx_get="/get_recent_guesses",
                         hx_target="#guess-area", hx_swap="afterbegin"),
                     style="border: 10px solid #FF4136; height: 512px; width: 350px; overflow-y: auto; text-align: left;",
                     cls="actitem guessarea"),
@@ -168,7 +170,7 @@ def active_area(session, last_game_id:int=None):
             P(f"Game {last_game_id} finished in {games[last_game_id].end_time - games[last_game_id].start_time:.2f} seconds."),
             Div(
                 Div(nickname_form(session, games[last_game_id]), id='nickname-area'), # Prompt for name if on leaderboard
-                A(Button("View game summary",  style=btn_style), href=f"/game-summary?game_id={last_game_id}",
+                A(Button("View game summary",  style=btn_style), href=f"/game_summary?game_id={last_game_id}",
                     style="border-bottom: 0px;"),
                 Form(Button("Play Again!",type="submit", style=btn_style), hx_post="/join",
                     hx_target="#active-area",hx_swap="outerHTML"),
@@ -184,7 +186,7 @@ def active_area(session, last_game_id:int=None):
             hx_target="#active-area",hx_swap="outerHTML"),
         id="active-area")
 
-@app.get('/guesses')
+@rt
 def get_recent_guesses(session):
     global recent_guesses
     if not active_games or session['sid'] not in [game.player for game in active_games]: return ""
@@ -223,8 +225,8 @@ def countdown(start_time):
       id="countdown-container", cls="actitem countdown")
 
 # Ends game (if one running for this player) - called from JavaScript when countdown ends
-@app.get("/endgame")
-def end(session):
+@rt
+def endgame(session):
     # Check if there's an active game
     if not active_games or not session['sid'] in [game.player for game in active_games]:
         # Usually here after the countdown ends
@@ -300,7 +302,7 @@ def end_game(game):
         with db_lock: games.update(game)
 
 # Get the image from a canvas and process it
-@app.post("/process-canvas")
+@rt
 def process_canvas(image: str, session):
     if not active_games or session['sid'] not in [game.player for game in active_games]: return {"active_game": "no"}
     game = [game for game in active_games if game.player == session['sid']][0]
@@ -314,7 +316,7 @@ def process_canvas(image: str, session):
     return {'active_game': 'yes', 'latest_image': fn}
 
 # They clicked "Play A Game!" to start a game - updates active area
-@app.post("/join")
+@rt
 def join(session):
 
   print("Starting game for", session)
@@ -334,7 +336,7 @@ def join(session):
 
   return active_area(session)
 
-@app.get('/leaderboard')
+@rt
 def leaderboard():
     # Top 10 in last 24 hours and approved games only
     fastest_games = games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
@@ -346,7 +348,7 @@ def leaderboard():
         rows.append(
             Tr(Td(str(i)), Td(player_name), Td(game.word),
                 Td(f"{duration:.2f} seconds"),
-                Td(A("View", href=f"/game-summary?game_id={game.id}"))))
+                Td(A("View", href=f"/game_summary?game_id={game.id}"))))
 
     table = Table(Thead(
         Tr(Th("Rank"), Th("Player"), Th("Word"), Th("Duration"),
@@ -377,12 +379,12 @@ def nickname_form(session, game):
                     P("You're in the top 10! Set a nickname for the leaderboard:"),
                     Form(Input(type="text",name="nickname", placeholder="Enter your nickname"),
                         Input(type="submit", value="Save Nickname"),
-                        hx_post=f"/save-nickname/{game.id}",
+                        hx_post=save_nickname.to(game_id=game.id),
                         hx_target="#nickname-area"))
     return nickname_form
 
-@app.get('/game-summary')
-def game_summary_page(game_id: int, session):
+@rt
+def game_summary(game_id: int, session):
     game = games[game_id]
     is_player = session['sid'] == game.player
     gif = Img(src=f"/{game.game_gif}", width=840, height=512) if game.game_gif else ""
@@ -391,7 +393,7 @@ def game_summary_page(game_id: int, session):
     twitter_share = ""
     if session['sid'] == game.player:
         share_text = f"I just drew '{game.word}' in {game.end_time - game.start_time:.2f} seconds on Moodle! Can you beat my time?"
-        share_url = domain + f"/game-summary?game_id={game_id}"
+        share_url = domain + f"/game_summary?game_id={game_id}"
         twitter_url = f"https://twitter.com/intent/tweet?text={share_text}&url={share_url}"
         twitter_share = Div(
             P("Show off your prowess on X/Twitter:"),
@@ -422,7 +424,7 @@ def game_summary_page(game_id: int, session):
     return Title("Moodle Game Summary"), *metas, Navbar("leaderboard"), Main(*content, cls='container')
 
 # When they set a nickname for the leaderbaord
-@app.post("/save-nickname/{game_id}")
+@rt
 def save_nickname(game_id: int, nickname: str, session):
     game = games[game_id]
     if session['sid'] == game.player:
@@ -432,17 +434,17 @@ def save_nickname(game_id: int, nickname: str, session):
         return P(f"Player: {game.player_name}")
     else: return P("You are not authorized to set a nickname for this game.")
 
-@app.get("/past-games-area")
+@rt
 def past_games_area(page:int=1):
    # Infinite scroll sort of deal, but with button to load more
     games_list = games(where="end_time IS NOT NULL", order_by="end_time DESC", limit=10, offset=(page-1)*10)
     content = Div(*[Img(src=f"/{game.game_gif}", alt=f"game {game.id}") for game in games_list if game.game_gif], id="past-games")
-    new_btn = Button("Load More", hx_get=f"/past-games-area?page={page+1}", hx_target="#past-games-area", hx_swap="beforeend",
+    new_btn = Button("Load More", hx_get=f"/past_games_area?page={page+1}", hx_target="#past-games-area", hx_swap="beforeend",
         id="load-more", hx_swap_oob="outerHTML"),
     return content, new_btn
 
-@app.get('/gallery')
-def spectate():
+@rt
+def gallery():
     content, new_btn = past_games_area()
     return Title("Moodle - Recent Games"), Body(
         Navbar(page='spectate'),
@@ -454,7 +456,7 @@ def spectate():
             cls='content'))
 
 # TODO - game stats once we have enough games
-@app.get('/stats')
+@rt
 def stats():
   return Title("Moodle"), Body(
       Navbar('stats'),
@@ -480,7 +482,7 @@ The canvas (HTML/JS) sends images to the backend, which ships them off to a few 
 I think this will be a fun, quirky eval for models. I'm saving all the drawings (I hope you don't draw anything bad) and the progressions
 will make a good classification problem. Can a model guess from the final image? from the sequence? etc..."""
 
-@app.get('/about')
+@rt
 def about():
   return Title("About"), Body(
       Navbar("about"),
@@ -489,7 +491,7 @@ def about():
       cls='content')
 
 # Option for us to download the data as a CSV
-@app.get("/download/{table}")
+@rt
 def download_dbs(table:str):
     with db_lock:
         if table == "games": df = pd.DataFrame(games())
@@ -500,9 +502,6 @@ def download_dbs(table:str):
     return FileResponse(f"data/{table}.csv", media_type='text/csv', filename=f"{table}.csv")
 
 
-# For images, CSS, etc.
-@app.get("/{fname:path}.{ext:static}")
-def static(fname: str, ext: str): return FileResponse(f'{fname}.{ext}')
 
 
 # Threaded guess loop #

@@ -33,7 +33,7 @@ function sendCanvasData() {
     const formData = new FormData();
     formData.append('image', blob, 'canvas.png');
 
-    fetch('/process-canvas', {
+    fetch('/process_canvas', {
       method: 'POST',
       body: formData,
     }).then(response => response.json())

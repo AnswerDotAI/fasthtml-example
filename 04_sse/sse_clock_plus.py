@@ -7,8 +7,8 @@ except ImportError: raise ImportError("Please install sse-starlette with 'pip in
 
 app, rt = fast_app(exts='sse4')
 
-@rt("/")
-def get(): return Titled("SSE Clock", Span(hx_sse_connect="/time-sender")(P("XX:XX")))
+@rt
+def index(): return Titled("SSE Clock", Span(hx_sse_connect="/time_sender")(P("XX:XX")))
 
 async def time_generator():
     while True:
@@ -22,8 +22,8 @@ async def time_generator():
             data=to_xml(P(datetime.now().strftime('%H:%M:%S'))))
         await asyncio.sleep(1)
 
-@rt("/time-sender")
-async def get():
+@rt
+async def time_sender():
     "Send time to all connected clients every second"
     return EventSourceResponse(time_generator(), media_type="text/event-stream")
 

@@ -20,14 +20,14 @@ def render(Item):
                 A(
                     Span("←", cls="sr-only"),
                     Span("←", cls="h-5 w-5", aria_hidden="true"),
-                    hx_get=f"/{Item.id - 2}" if Item.id > 0 else "#",
+                    hx_get=index.to(idx=Item.id - 2) if Item.id > 0 else "#",
                     hx_swap="outerHTML",
                     
                     cls="relative inline-flex items-center rounded-l-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == 1 else "")),
                 A(
                     Span("→", cls="sr-only"),
                     Span("→", cls="h-5 w-5", aria_hidden="true"),
-                    hx_get=f"/{Item.id}" if Item.id < total_items_length - 1 else "#",
+                    hx_get=index.to(idx=Item.id) if Item.id < total_items_length - 1 else "#",
                     hx_swap="outerHTML",
                     cls="relative -ml-px inline-flex items-center rounded-r-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" + (" pointer-events-none opacity-50" if Item.id == total_items_length - 1 else "")),
                 cls="flex-shrink-0"),
@@ -58,7 +58,7 @@ def render(Item):
                 cls="flex-shrink-0 ml-4"),
             cls="flex items-center",
             method="post",
-            hx_post=f"/{Item.id}", target_id=f"item_{Item.id}", hx_swap="outerHTML", hx_encoding="multipart/form-data"),
+            hx_post=annotate.to(idx=Item.id), target_id=f"item_{Item.id}", hx_swap="outerHTML", hx_encoding="multipart/form-data"),
         cls="mt-4")
     
     # Card component
@@ -95,8 +95,8 @@ if total_items_length == 0:
     print(f"Inserted {total_items_length} items from dummy data")
 
 
-@rt("/{idx}")
-def post(idx: int, feedback: str = None, notes: str = None):
+@rt
+def annotate(idx: int, feedback: str = None, notes: str = None):
     print(f"Posting feedback: {feedback} and notes: {notes} for item {idx}")
     items = texts_db()
     item = texts_db.get(idx)
@@ -112,18 +112,17 @@ def post(idx: int, feedback: str = None, notes: str = None):
     print(f"Updated item {item.id} with feedback: {feedback} and notes: {notes} moving to {next_item.id}")
     return next_item
 
-@rt("/")
-@rt("/{idx}")
-def get(idx:int = 0):
+@rt
+def index(idx:int = 0):
     items = texts_db()
-    
-    index = idx 
-    if index >= len(items): index = len(items) - 1 if items else 0
+
+    pos = idx
+    if pos >= len(items): pos = len(items) - 1 if items else 0
 
     # Container for card and buttons
     content = Div(
         H1(title,cls="text-xl font-bold text-center text-gray-800 mb-8"),
-        items[index],
+        items[pos],
         cls="w-full max-w-2xl mx-auto flex flex-col max-h-full")
     
     return Main(content, cls="container mx-auto min-h-screen bg-gray-100 p-8 flex flex-col", hx_target="this")

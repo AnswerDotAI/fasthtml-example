@@ -52,13 +52,13 @@ def ChatMessage(msg):
 Then in the main page, we make a Div (with the `chat-box` class) that contains a list of chat messages, and a form with an input field and a submit button for the user to enter messages:
 
 ```python
-@app.route("/")
-def get():
+@rt
+def index():
     page = Body(H1('Chatbot Demo'),
                 Div(*[ChatMessage(msg) for msg in messages],
                     id="chatlist", cls="chat-box h-[73vh] overflow-y-auto"),
                 Form(Group(ChatInput(), Button("Send", cls="btn btn-primary")),
-                    hx_post="/", hx_target="#chatlist", hx_swap="beforeend",
+                    hx_post="/send", hx_target="#chatlist", hx_swap="beforeend",
                     cls="flex space-x-2 mt-2",
                 ), cls="p-4 max-w-lg mx-auto")
     return Title('Chatbot Demo'), page
@@ -68,11 +68,11 @@ As you can see, we can quickly create reusable components with FastHTML, even wi
 
 ## Basic Funtionality
 
-The `hx_post="/", hx_target="#chatlist", hx_swap="beforeend"` attributes on the form tell htmx to send the form data to the server, and then update the `chatlist` div with the new chat message. In the basic version of the app, we receive the message, send it to the chat model, and then send the response back to the client:
+The `hx_post="/send", hx_target="#chatlist", hx_swap="beforeend"` attributes on the form tell htmx to send the form data to the server, and then update the `chatlist` div with the new chat message. In the basic version of the app, we receive the message, send it to the chat model, and then send the response back to the client:
 
 ```python
-@app.post("/")
-def post(msg:str):
+@rt
+def send(msg:str):
     messages.append({"role":"user", "content":msg})
     r = cli(messages, sp=sp) # get response from chat model
     messages.append({"role":"assistant", "content":contents(r)})
@@ -99,8 +99,8 @@ Form(Group(ChatInput(), Button("Send", cls="btn btn-primary")),
 Then in the websocket handler, we can send multiple messages to the client:
 
 ```python
-@app.ws('/wscon')
-async def ws(msg:str, send):
+@app.ws
+async def wscon(msg:str, send):
 
     # Send the user message to the user (updates the UI right away)
     messages.append({"role":"user", "content":msg})
