@@ -2,7 +2,7 @@ from fasthtml.common import *
 from fasthtml.pico import *
 import asyncio, sys
 
-if __name__ == "__main__": sys.exit("Run this app with `uvicorn main:app`")
+if __name__ == "__main__": sys.exit("Run this app with `uvicorn main:app --reload`")
 
 css = Style('''
     body, html { height: 100%; margin: 0; }
