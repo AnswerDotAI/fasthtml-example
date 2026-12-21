@@ -28,7 +28,6 @@ class WS(WebSocketEndpoint):
     encoding = 'text'
 
     async def on_connect(self, websocket):
-        global player_queue
         player_queue.append(websocket)
         await websocket.accept()
         print(f'There are {len(player_queue)} players in the queue')
@@ -40,7 +39,6 @@ class WS(WebSocketEndpoint):
     async def on_receive(self, websocket, data): await websocket.send_text("hi")
 
     async def on_disconnect(self, websocket, close_code):
-        global player_queue
         player_queue.remove(websocket)
         for player in player_queue: await player.send_text("<div id='user-message' hx-swap-oob='true'>Opponent disconnected!</div>")
 
@@ -55,12 +53,9 @@ def _square(row, col, lmoves, selected):
     if piece := cboard.piece_at(chess.parse_square(pos)):
         return Div(NotStr(chess.svg.piece(piece)), id=pos, cls=cls, hx_post="/select", hx_vals={'col': col, 'row': row},
             hx_swap='outerHTML', hx_target='#chess-board', hx_trigger='click')
-    if selected:
-        move = f'{selected}{pos}'
-        print(move)
-        if chess.Move.from_uci(move) in cboard.legal_moves:
-            return Div(id=pos, cls=cls, hx_post="/move", hx_vals={'move': move},
-                hx_swap='outerHTML', hx_target='#chess-board', hx_trigger='click')
+    if selected and pos in lmoves:
+        return Div(id=pos, cls=cls, hx_post="/move", hx_vals={'move': selected+pos},
+            hx_swap='outerHTML', hx_target='#chess-board', hx_trigger='click')
     return Div(id=pos, cls=cls)
 
 def Board(lmoves: list[str] = [], selected: str = ''):
@@ -78,14 +73,12 @@ def index(): return Home()
 
 @rt
 async def select(col: str, row: str):
-    global cboards
-    lmoves = []
-    for m in cboard.legal_moves:
-        if str(m).startswith(f'{col}{row}'): lmoves.append(str(m)[2:])
-    return Board(lmoves=lmoves, selected=f'{col}{row}')
+    selected = f'{col}{row}'
+    lmoves = [move[2:] for move in map(str, cboard.legal_moves) if move.startswith(selected)]
+    return Board(lmoves, selected)
 
 @rt
 async def move(move: str):
-    global cboards
     cboard.push_san(move)
-    for player in player_queue: await player.send_text(to_xml(Board()(hx_swap_oob='true')))
+    html = to_xml(Board()(hx_swap_oob='true'))
+    for player in player_queue.copy(): await player.send_text(html)

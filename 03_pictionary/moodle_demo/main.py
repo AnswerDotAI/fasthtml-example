@@ -1,5 +1,5 @@
 from fasthtml.common import *
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 import threading, time, sys, pathlib, random, uuid, base64
 from PIL import Image as PILImage
 from PIL import ImageDraw, ImageFont
@@ -62,16 +62,15 @@ pathlib.Path('data/images').mkdir(parents=True, exist_ok=True)
 
 # Player and game management
 player_queue = OrderedDict()
-active_games = []
-recent_guesses = []
-def start_game(player_id):
-    word = random.choice(words)
-    with db_lock: game = games.insert(Game(word=word, player=player_id, start_time=time.time()))
-    active_games.append(game)
+active_games = {}
+recent_guesses = defaultdict(list)
+
+def _active_games():
+    with db_lock: return list(active_games.values())
 
 # ROUTES #
 
-def Navbar(page="home"):
+def Navbar():
     navbar_script = Script("""
     document.querySelector('.navbar-toggle').addEventListener('click', function() {
         const navbarLinks = document.querySelector('.navbar-links');
@@ -113,15 +112,18 @@ def index(session):
 
 @rt
 def active_area(session, last_game_id:int=None):
-
-    # Add any players in the queue to active games if there are free games
-    while player_queue and len(active_games) < max_concurrent_games:
-        player_id, _ = player_queue.popitem(last=False)
-        start_game(player_id)
-
-    # If the current player is in an active game, show the game area
-    if active_games and session['sid'] in [game.player for game in active_games]:
-        active_game = [game for game in active_games if game.player == session['sid']][0]
+    sid = session['sid']
+    with db_lock:
+        now = time.time()
+        for player in list(player_queue):
+            if now - player_queue[player] > 60: del player_queue[player]
+        if sid in player_queue: player_queue[sid] = now
+        while player_queue and len(active_games) < max_concurrent_games:
+            player, _ = player_queue.popitem(last=False)
+            active_games[player] = games.insert(Game(word=random.choice(words), player=player, start_time=now))
+        active_game = active_games.get(sid)
+        waiting, current = list(player_queue), list(active_games.values())
+    if active_game:
         return Div(
             H2("Now Drawing: " + active_game.word, id="active-header"),
             P("Draw as best you can in the time remaining!", id="active-subheader"),
@@ -139,37 +141,28 @@ def active_area(session, last_game_id:int=None):
                 cls="actcontainer"),
             id="active-area")
 
-    # If they're in the queue, show the queue status (will poll every second for updates)
-    if session['sid'] in player_queue:
-
-        # Update last request time so they don't get pruned
-        player_queue[session['sid']]['last_request'] = time.time()
-
-        # Estimate time remaining until the player will play:
-        remaining_times = [game_max_duration - (time.time() - game.start_time) for game in active_games]
-        position_in_queue = list(player_queue.keys()).index(session['sid']) + 1
-        if position_in_queue < max_concurrent_games: estimate = int(sorted(remaining_times)[position_in_queue - 1])
-        else: estimate = game_max_duration * len(player_queue) / max_concurrent_games
-
-        # Show the queue status # <<< TODO restyle
-        status = Div(
+    if sid in waiting:
+        pos = waiting.index(sid)
+        remaining = sorted(game_max_duration + g.start_time - time.time() for g in current)
+        estimate = int(remaining[pos]) if pos+1 < max_concurrent_games else game_max_duration * len(waiting) / max_concurrent_games
+        return Div(
             P("Game(s) full. You have been added to the queue."),
-            P(f"You are #{list(player_queue.keys()).index(session['sid'])+1} in the queue."),
-            P(f'There are {len(player_queue)} players in the queue in total.'),
+            P(f"You are #{pos+1} in the queue."),
+            P(f'There are {len(waiting)} players in the queue in total.'),
             P(f"Estimated wait time:{estimate} seconds."),
             hx_trigger="every 1s", hx_get="/active_area",
             hx_target="#active-area", hx_swap="outerHTML",
             id="active-area")
-        return status
 
     # show previous games info if they've just played ("Play Again")
     btn_style = "width:300px; margin: 0.5rem;"
     if last_game_id is not None:
+        game = games[last_game_id]
         return Div(
             P(""),
-            P(f"Game {last_game_id} finished in {games[last_game_id].end_time - games[last_game_id].start_time:.2f} seconds."),
+            P(f"Game {last_game_id} finished in {game.end_time - game.start_time:.2f} seconds."),
             Div(
-                Div(nickname_form(session, games[last_game_id]), id='nickname-area'), # Prompt for name if on leaderboard
+                Div(nickname_form(session, game), id='nickname-area'),
                 A(Button("View game summary",  style=btn_style), href=f"/game_summary?game_id={last_game_id}",
                     style="border-bottom: 0px;"),
                 Form(Button("Play Again!",type="submit", style=btn_style), hx_post="/join",
@@ -188,22 +181,14 @@ def active_area(session, last_game_id:int=None):
 
 @rt
 def get_recent_guesses(session):
-    global recent_guesses
-    if not active_games or session['sid'] not in [game.player for game in active_games]: return ""
-    game = [game for game in active_games if game.player == session['sid']][0]
-    outstanding_guesses = [guess for guess in recent_guesses if guess['game'] == game.id]
-    recent_guesses = [guess for guess in recent_guesses if guess['game'] != game.id]
-    if not outstanding_guesses: return ""
-
-    gs = []
-    game_ended = False
-    for guess in outstanding_guesses:
-        gs.append(Div(
-            P(f"{guess['guesser']}: {guess['guess']}" + (f" (correct!)" if guess['correct'] else ""),
-                style="margin-bottom: 0.5rem;"),
-            cls="guess"))
-        if guess['correct']: game_ended = True
-    if game_ended:
+    if not (game := active_games.get(session['sid'])): return ""
+    with db_lock: pending = recent_guesses.pop(game.id, [])
+    if not pending: return ""
+    def row(g):
+        text = f"{g.guesser}: {g.guess}" + (" (correct!)" if g.correct else "")
+        return Div(P(text, style="margin-bottom: 0.5rem;"), cls="guess")
+    gs = [row(g) for g in pending]
+    if any(g.correct for g in pending):
         # Could make this a script that uses htmx.ajax in a Timeout instead of using a hidden div
         gs.append(Hidden("endgame", hx_get=f"/active_area?last_game_id={game.id}", hx_target="#active-area",
             hx_trigger="load delay:3s",hx_swap="outerHTML", id="endgame", hx_swap_oob="outerHTML"))
@@ -212,8 +197,6 @@ def get_recent_guesses(session):
 
 # JS: Countdown timer that navigates to /end-game when time is up
 def countdown(start_time):
-  elapsed_time = time.time() - start_time
-  time_left = game_max_duration - elapsed_time
   return Div(
       Div(
           Div(id='progress'),
@@ -227,128 +210,84 @@ def countdown(start_time):
 # Ends game (if one running for this player) - called from JavaScript when countdown ends
 @rt
 def endgame(session):
-    # Check if there's an active game
-    if not active_games or not session['sid'] in [game.player for game in active_games]:
+    if not (game := active_games.get(session['sid'])):
         # Usually here after the countdown ends
         return Div(Br(), P("You ran out of time!"),
             Form(Button("Play Again?",type="submit"), hx_post="/join",
                 hx_target="#active-area",hx_swap="outerHTML"),
             id="active-area")
 
-    # End the game
-    game = [game for game in active_games if game.player == session['sid']][0]
     end_game(game)
 
     # Replace active area
     return active_area(session, last_game_id=game.id)
 
-# Make a GIF of a game
-def create_game_gif(game):
-    game_images = drawings(where=f'game={game.id}')
-    game_guesses = guesses(where=f'game={game.id}')
+def end_game(game):
+    with db_lock:
+        if active_games.get(game.player) is not game: return
+        del active_games[game.player]
+        recent_guesses.pop(game.id, None)
+        game.end_time = time.time()
+        games.update(id=game.id, end_time=game.end_time, approved=False)
+    if game.last_drawing: _save_replay(game)
+
+@threaded
+def _save_replay(game):
+    with db_lock:
+        by_image = defaultdict(list)
+        for g in guesses('game=?', [game.id]): by_image[g.drawing_fn].append(f"{g.guesser}: {g.guess}")
+        if not by_image: return
+        images = drawings('game=?', [game.id])
+
+    font = ImageFont.truetype("font.ttf", 20)
     frames = []
-    for i, img in enumerate(game_images):
+    for img in images:
+        lines = by_image.get(img.fn, [])
+        last = img is images[-1]
+        if not (lines or last): continue
         frame = PILImage.new('RGB', (840, 512), color='white')
-        game_img = PILImage.open(img.fn).resize((512, 512))
-        frame.paste(game_img, (0, 0))
+        with PILImage.open(img.fn) as pic: frame.paste(pic.resize((512, 512)), (0, 0))
         draw = ImageDraw.Draw(frame)
-        font = ImageFont.truetype("font.ttf", 20)
-        y_offset = 10
-        has_guesses = False
-        for guess in game_guesses:
-            if guess.drawing_fn == img.fn:
-                text = f"{guess.guesser}: {guess.guess}"
-                draw.text((532, y_offset), text, font=font, fill='black')
-                y_offset += 30
-                has_guesses = True
-        if has_guesses: frames.append(frame)
-        if i == len(game_images) - 1:
-            text = "Word was: " + games[game.id].word
-            draw.text((532, y_offset), text, font=font, fill='black')
+        for i, text in enumerate(lines): draw.text((532, 10+i*30), text, font=font, fill='black')
+        if lines: frames.append(frame)
+        if last:
+            draw.text((532, 10+len(lines)*30), "Word was: "+game.word, font=font, fill='black')
             frames.append(frame)
 
-    # Save the frames as a GIF
-    if not frames: return None
-    if len(frames) <= 1: return None
-    gif_path = f"data/images/game_{game.id}.gif"
-    frames[0].save(gif_path,save_all=True,append_images=frames[1:], duration=1000,loop=0)
-
-    return gif_path
-
-@threaded # Runs in a separate temporary thread
-def end_game(game):
-    # End the game
-    with db_lock:
-        game.end_time = time.time()
-        game.approved = False
-        games.update(game)
-    active_games.remove(game)
-    # Save GIF
-    gif_path = create_game_gif(game)
-    with db_lock:
-        game.game_gif = gif_path
-        games.update(game)
-
-    if True:
-        final_draw = drawings[game.last_drawing]
-        # Reject if no drawings
-        if not final_draw: return
-        # Reject if no guesses
-        if not guesses(where=f'game={game.id}'): return
-        # TODO use model to see if it's a troll or legit.
-        image_fn = final_draw.fn
-
-        game.approved = True
-        with db_lock: games.update(game)
+    gif_path = None
+    if len(frames)>1:
+        gif_path = f"data/images/game_{game.id}.gif"
+        frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=1000, loop=0)
+    with db_lock: games.update(id=game.id, game_gif=gif_path, approved=True)
 
 # Get the image from a canvas and process it
 @rt
 def process_canvas(image: str, session):
-    if not active_games or session['sid'] not in [game.player for game in active_games]: return {"active_game": "no"}
-    game = [game for game in active_games if game.player == session['sid']][0]
-    image_bytes = image.file.read() # TODO async
-    fn = f"data/images/{uuid.uuid4()}.png"
-    with open(fn, 'wb') as f: f.write(image_bytes)
     with db_lock:
+        if not (game := active_games.get(session['sid'])): return {"active_game": "no"}
+        fn = f"data/images/{uuid.uuid4()}.png"
+        pathlib.Path(fn).write_bytes(image.file.read())
         drawing = drawings.insert(Drawing(fn=fn, game=game.id, time=time.time()))
         game.last_drawing = drawing.id
-        games.update(game)
+        games.update(id=game.id, last_drawing=drawing.id)
     return {'active_game': 'yes', 'latest_image': fn}
 
-# They clicked "Play A Game!" to start a game - updates active area
 @rt
 def join(session):
+    sid = session['sid']
+    with db_lock:
+        if sid not in active_games: player_queue[sid] = time.time()
+    return active_area(session)
 
-  print("Starting game for", session)
-
-  # If games are all full, add to queue (or update last request time if already in queue)
-  if len(active_games) >= max_concurrent_games:
-    if session['sid'] not in player_queue: player_queue[session['sid']] = {'last_request': time.time()}
-
-  # There are free games
-  else:
-    # If there's a queue, start a game with the first player in the queue
-    if player_queue:
-        player_id, _ = player_queue.popitem(last=False)
-        start_game(player_id)
-    # Otherwise, start a game with the current player
-    start_game(session['sid'])
-
-  return active_area(session)
-
+def _fastest_games():
+    return games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
+        order_by="(end_time - start_time) ASC", limit=10)
 @rt
 def leaderboard():
-    # Top 10 in last 24 hours and approved games only
-    fastest_games = games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
-        order_by="(end_time - start_time) ASC", limit=10)
-    rows = []
-    for i, game in enumerate(fastest_games, 1):
-        duration = game.end_time - game.start_time
-        player_name = game.player_name if game.player_name else "Anonymous"
-        rows.append(
-            Tr(Td(str(i)), Td(player_name), Td(game.word),
-                Td(f"{duration:.2f} seconds"),
-                Td(A("View", href=f"/game_summary?game_id={game.id}"))))
+    def row(rank, game):
+        return Tr(Td(str(rank)), Td(game.player_name or "Anonymous"), Td(game.word),
+            Td(f"{game.end_time-game.start_time:.2f} seconds"), Td(A("View", href=f"/game_summary?game_id={game.id}")))
+    rows = [row(i, game) for i,game in enumerate(_fastest_games(), 1)]
 
     table = Table(Thead(
         Tr(Th("Rank"), Th("Player"), Th("Word"), Th("Duration"),
@@ -356,7 +295,7 @@ def leaderboard():
         Tbody(*rows),
         cls="table table-striped table-hover")
 
-    return Title("Leaderboard - Fastest Games"),  Navbar("leaderboard"),  Main(
+    return Title("Leaderboard - Fastest Games"),  Navbar(),  Main(
         H1("Top 10 Fastest Games (past 24 hours):", style="text-align: left;"),
         table,
         A("Back to Home", href="/"),
@@ -370,11 +309,9 @@ def nickname_form(session, game):
         if 'nickname' in session:
             with db_lock:
                 game.player_name = session['nickname']
-                games.update(game)
+                games.update(id=game.id, player_name=game.player_name)
         else: # need a nickname from them
-            top_10 = games(where="end_time IS NOT NULL AND end_time > strftime('%s', 'now', '-1 day') AND approved",
-                order_by="(end_time - start_time) ASC", limit=10)
-            if game in top_10:
+            if game in _fastest_games():
                 nickname_form = Div(
                     P("You're in the top 10! Set a nickname for the leaderboard:"),
                     Form(Input(type="text",name="nickname", placeholder="Enter your nickname"),
@@ -391,7 +328,7 @@ def game_summary(game_id: int, session):
     gs = [Li(f"{guess.guesser} guessed: {guess.guess}" + (" (correct!)" if guess.guess == game.word else "")) for guess in guesses(where=f'game={game_id}')]
     # Create Twitter share button if the player is viewing their own game
     twitter_share = ""
-    if session['sid'] == game.player:
+    if is_player and game.end_time:
         share_text = f"I just drew '{game.word}' in {game.end_time - game.start_time:.2f} seconds on Moodle! Can you beat my time?"
         share_url = domain + f"/game_summary?game_id={game_id}"
         twitter_url = f"https://twitter.com/intent/tweet?text={share_text}&url={share_url}"
@@ -400,7 +337,7 @@ def game_summary(game_id: int, session):
             A(Button("Share Game"),
                 href=twitter_url,
                 target="_blank",
-                cls="btn btn-primary twitter-s`hare-button"),
+                cls="btn btn-primary twitter-share-button"),
             P(""),)
     content = [
         H3(f"Game {game_id} Summary"),
@@ -421,7 +358,7 @@ def game_summary(game_id: int, session):
         Meta(name="twitter:description", content=f"Word: {game.word}"),
         Meta(name="twitter:image", content=f"{domain}/{game.game_gif}" if game.game_gif else f"{domain}/{game.last_drawing}")]
 
-    return Title("Moodle Game Summary"), *metas, Navbar("leaderboard"), Main(*content, cls='container')
+    return Title("Moodle Game Summary"), *metas, Navbar(), Main(*content, cls='container')
 
 # When they set a nickname for the leaderbaord
 @rt
@@ -429,7 +366,7 @@ def save_nickname(game_id: int, nickname: str, session):
     game = games[game_id]
     if session['sid'] == game.player:
         game.player_name = nickname
-        games.update(game)
+        with db_lock: games.update(id=game.id, player_name=nickname)
         session['nickname'] = nickname
         return P(f"Player: {game.player_name}")
     else: return P("You are not authorized to set a nickname for this game.")
@@ -447,7 +384,7 @@ def past_games_area(page:int=1):
 def gallery():
     content, new_btn = past_games_area()
     return Title("Moodle - Recent Games"), Body(
-        Navbar(page='spectate'),
+        Navbar(),
         Div(
             H1('Gallery'),
             P("Some recent games:"),
@@ -459,7 +396,7 @@ def gallery():
 @rt
 def stats():
   return Title("Moodle"), Body(
-      Navbar('stats'),
+      Navbar(),
       Div(
           H1('Stats'),
           P("Coming soon: stats on which models play best!"),
@@ -485,7 +422,7 @@ will make a good classification problem. Can a model guess from the final image?
 @rt
 def about():
   return Title("About"), Body(
-      Navbar("about"),
+      Navbar(),
       Div(about_md, cls='marked', style='text-align: left;'),
       A("Back to Home", href="/"),
       cls='content')
@@ -565,21 +502,9 @@ def random_guess(image_fn, guess_history=None):
     print("(random) all past guesses:)", all_guesses)
   return 'Random', random.choice(words)
 
-# There's also a thread prunes players from the queue if they've not checked in for a while
-def queue_pruner():
-    global player_queue
-    for player_id in list(player_queue.keys()):
-        if time.time() - player_queue[player_id]['last_request'] > 60: # TODO lower this time
-            del player_queue[player_id]
-            print(f"Removed {player_id} from queue.")
-
-# And one that ends games after a certain time
 def game_ender():
-    for game in active_games:
-        if time.time() - game.start_time > game_max_duration + 1:
-            end_game(game)
-            print(f"Ended game {game.id}.")
-            break
+    for game in _active_games():
+        if time.time() - game.start_time > game_max_duration + 1: end_game(game)
 
 # guessers = {"random": random_guess, 'random2':random_guess} # for debugging
 guessers = {"gemini": guess_gemini, "gpt-4o": guess_gpt_4o, "haiku": guess_haiku}
@@ -591,22 +516,22 @@ class BackgroundTask(threading.Thread):
         self.func = func
         self.game_idx = game_idx
         self.interval = interval
-    def _run_guess(self):
-        game = active_games[self.game_idx]
-        image_fn = ""
-        if game.last_drawing:
-            with db_lock: image_fn = drawings[game.last_drawing].fn
-        guess_history = [{'guesser': g.guesser, 'guess': g.guess} for g in guesses(where=f"game == {game.id}")]
+    def _run_guess(self, game):
+        if not game.last_drawing: return
         word, game_id = game.word, game.id
+        with db_lock:
+            image_fn = drawings[game.last_drawing].fn
+            guess_history = [dict(guesser=g.guesser, guess=g.guess) for g in guesses('game=?', [game_id])]
         try:
             if thread_debug: print(f"Game idx {self.game_idx} is running for game {game_id} with word {word}, image {image_fn}")
             guesser_name, guess_text = self.func(image_fn, guess_history)
             guess_text = ''.join(e for e in guess_text.strip().lower() if e.isalnum() or e.isspace())
             is_correct = guess_text == word
-            recent_guesses.append(dict(guesser=guesser_name, guess=guess_text, correct=is_correct, game=game_id))
             with db_lock:
-                guesses.insert(Guess(drawing_fn=image_fn, game=game_id, guess=guess_text,
+                if active_games.get(game.player) is not game: return
+                guess = guesses.insert(Guess(drawing_fn=image_fn, game=game_id, guess=guess_text,
                     guesser=guesser_name, word=word, correct=is_correct))
+                recent_guesses[game_id].append(guess)
             if thread_debug: print(f"Game idx {self.game_idx} guess by {guesser_name}: {guess_text} (correct: {is_correct})")
         except Exception as e: print(f"Error: {e}")
 
@@ -618,10 +543,12 @@ class BackgroundTask(threading.Thread):
             start_time = time.time()
             if thread_debug: print(f"Task {self.task_name} is running")
             if self.game_idx is None: self.func()
-            elif self.game_idx >= len(active_games):
-                time.sleep(1)
-                continue
-            else: self._run_guess()
+            else:
+                games_now = _active_games()
+                if self.game_idx >= len(games_now):
+                    time.sleep(1)
+                    continue
+                self._run_guess(games_now[self.game_idx])
             # Sleep for the remaining time with a bit of randomness added
             time.sleep(max(0, self.interval - (time.time() - start_time)) + random.random() * 0.5)
         if thread_debug: print(f"Task {self.task_name} is stopping")
@@ -637,7 +564,6 @@ def start_background_tasks():
         for guesser in guessers:
             task = BackgroundTask(f'game_{i}_guesser_{guesser}', stop_event, guessers[guesser], i)
             tasks.append(task)
-    tasks.append(BackgroundTask('queue_pruner', stop_event, queue_pruner, interval=1))
     tasks.append(BackgroundTask('game_ender', stop_event, game_ender, interval=1))
     for task in tasks: task.start()
 

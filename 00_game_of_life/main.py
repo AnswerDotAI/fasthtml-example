@@ -19,53 +19,43 @@ gridlink = Link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/f
 app = FastHTML(hdrs=(picolink, gridlink, css), exts='ws')
 rt = app.route
 
-game_state = {'running': False, 'grid': [[0 for _ in range(20)] for _ in range(20)]}
-def update_grid(grid: list[list]) -> list[list]:
-    new_grid = [[0 for _ in range(20)] for _ in range(20)]
-    def count_neighbors(x, y):
-        directions = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
-        count = 0
-        for dx, dy in directions:
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < len(grid) and 0 <= ny < len(grid[0]): count += grid[nx][ny]
-        return count
-    for i in range(len(grid)):
-        for j in range(len(grid[0])):
-            neighbors = count_neighbors(i, j)
-            if grid[i][j] == 1:
-                if neighbors < 2 or neighbors > 3: new_grid[i][j] = 0
-                else: new_grid[i][j] = 1
-            elif neighbors == 3: new_grid[i][j] = 1
-    return new_grid
+def empty_grid(): return [[0]*20 for _ in range(20)]
+game_state = {'running': False, 'grid': empty_grid()}
+
+def update_grid(grid):
+    def next_cell(x, y):
+        neighbors = sum(row[max(0, x-1):x+2].count(1) for row in grid[max(0, y-1):y+2]) - grid[y][x]
+        return int(neighbors == 3 or (neighbors == 2 and grid[y][x]))
+    return [[next_cell(x, y) for x in range(len(row))] for y, row in enumerate(grid)]
+
+def Cell(x, y, alive):
+    cls = 'cell alive' if alive else 'cell dead'
+    return Div(cls=cls, hx_post='/update', hx_vals={'x': x, 'y': y}, hx_swap='none')
 
 def Grid():
-    cells = []
-    for y, row in enumerate(game_state['grid']):
-        for x, cell in enumerate(row):
-            cell_class = 'alive' if cell else 'dead'
-            cell = Div(cls=f'cell {cell_class}', hx_post='/update', hx_vals={'x': x, 'y': y}, hx_swap='none', hx_target='#gol', hx_trigger='click')
-            cells.append(cell)
+    cells = [Cell(x, y, alive) for y, row in enumerate(game_state['grid']) for x, alive in enumerate(row)]
     return Div(*cells, id='grid')
 
 def Home():
     gol = Div(Grid(), id='gol', cls='row center-xs')
-    run_btn = Button('Run', id='run', cls='col-xs-2', hx_post='/run', hx_target='#gol', hx_swap='none')
-    pause_btn = Button('Pause', id='pause', cls='col-xs-2', hx_post='/pause', hx_target='#gol', hx_swap='none')
-    reset_btn = Button('Reset', id='reset', cls='col-xs-2', hx_post='/reset', hx_target='#gol', hx_swap='none')
-    main = Main(gol, Div(run_btn, pause_btn, reset_btn, cls='row center-xs'), hx_ws_connect="/gol")
-    footer = Footer(P('Made by Nathan Cooper. Check out the code', AX('here', href='https://github.com/AnswerDotAI/fasthtml-example/tree/main/game_of_life', target='_blank')))
+    controls = [Button(name.title(), id=name, cls='col-xs-2', hx_post=f'/{name}', hx_swap='none') for name in ('run', 'pause', 'reset')]
+    main = Main(gol, Div(*controls, cls='row center-xs'), hx_ws_connect="/gol")
+    footer = Footer(P('Made by Nathan Cooper. Check out the code', AX('here', href='https://github.com/AnswerDotAI/fasthtml-example/tree/main/00_game_of_life', target='_blank')))
     return Title('Game of Life'), main, footer
 
 @rt
 def index(): return Home()
 
-player_queue = []
+players = set()
+
 async def update_players():
-    for i, player in enumerate(player_queue):
-        try: await player(Grid()(hx_swap_oob='true'))
-        except: player_queue.pop(i)
-async def on_connect(send): player_queue.append(send)
-async def on_disconnect(send): await update_players()
+    html = to_xml(Grid()(hx_swap_oob='true'))
+    for ws in players.copy():
+        try: await ws.send_text(html)
+        except (WebSocketDisconnect, RuntimeError): players.discard(ws)
+
+async def on_connect(ws): players.add(ws)
+async def on_disconnect(ws): players.discard(ws)
 
 @app.ws(conn=on_connect, disconn=on_disconnect)
 async def gol(msg:str, send): pass
@@ -73,14 +63,14 @@ async def gol(msg:str, send): pass
 @app.startup(bg=True)
 async def background_task():
     while True:
-        if game_state['running'] and len(player_queue) > 0:
+        if game_state['running'] and players:
             game_state['grid'] = update_grid(game_state['grid'])
             await update_players()
         await asyncio.sleep(1.0)
 
 @rt
 async def update(x: int, y: int):
-    game_state['grid'][y][x] = 1 if game_state['grid'][y][x] == 0 else 0
+    game_state['grid'][y][x] ^= 1
     await update_players()
 
 @rt
@@ -90,7 +80,7 @@ async def run():
 
 @rt
 async def reset():
-    game_state['grid'] = [[0 for _ in range(20)] for _ in range(20)]
+    game_state['grid'] = empty_grid()
     game_state['running'] = False
     await update_players()
 

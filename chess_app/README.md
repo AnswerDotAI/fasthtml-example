@@ -13,7 +13,7 @@ pip install -r requirements.txt
 Run the server:
 
 ```bash
-python chess_app.py
+uvicorn chess_app:app --port 5001
 ```
 
 Open your browser to `http://localhost:5001` and you should see the chess board. Currently only piece movement is implemented, not piece capture or check/checkmate.
