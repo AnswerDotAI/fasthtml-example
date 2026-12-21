@@ -1,4 +1,5 @@
 from fasthtml.common import *
+from fastlite import database
 import asyncio, aiohttp, time
 from bs4 import BeautifulSoup
 from openai import AsyncOpenAI

@@ -1,4 +1,5 @@
 from fasthtml.common import *
+from fastlite import database
 from collections import OrderedDict, defaultdict
 import threading, time, sys, pathlib, random, uuid, base64
 from PIL import Image as PILImage
