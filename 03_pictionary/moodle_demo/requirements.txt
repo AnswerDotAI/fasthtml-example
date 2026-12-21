@@ -1,4 +1,5 @@
 python-fasthtml
+fastlite
 pillow
 openai
 anthropic
