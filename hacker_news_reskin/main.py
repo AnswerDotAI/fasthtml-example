@@ -1,10 +1,9 @@
 from fasthtml.common import *
-import asyncio, aiohttp
+import asyncio, aiohttp, time
 from bs4 import BeautifulSoup
-from openai import OpenAI
-import os, time
+from openai import AsyncOpenAI
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = AsyncOpenAI()
 
 style = Style("""
     body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; }
@@ -46,78 +45,44 @@ async def index():
 
 sp = """You are a helpful assistant that summarizes articles. Given an article text, possibly including unrelated scraping artefacts, return a summary of the article. If the text is just something like 'enable javascript' or 'turn off your ad blocker', just respond with "Could not summarize article." Otherwise, respond with just the summary (no preamble). Favour extremely conciseness and brevity. Start directly with the contents. Aim for <100 words."""
 async def summarize_text(text):
-    chat_completion = client.chat.completions.create(messages=[{"role": "system", "content": sp}, {"role": "user", "content": f"Please summarize the following text: {text}"}],
-        model="gpt-4o-mini")
+    messages = [dict(role="system", content=sp), dict(role="user", content=f"Please summarize the following text: {text}")]
+    response = await client.chat.completions.create(model="gpt-4o-mini", messages=messages)
+    return response.choices[0].message.content.strip()
 
-    summary = chat_completion.choices[0].message.content.strip()
-    return summary
-
-
-async def fetch_hn_stories():
-    'Fetch latest HN stories using aiohttp'
-    async with aiohttp.ClientSession() as session, session.get(
-        'https://hacker-news.firebaseio.com/v0/topstories.json'
-    ) as response:
-        story_ids = await response.json()
-        stories = []
-        for story_id in story_ids[:30]:
-            async with session.get(
-                f'https://hacker-news.firebaseio.com/v0/item/{story_id}.json'
-            ) as story_response:
-                story = await story_response.json()
-                if 'url' in story: stories.append(story)
-        return stories
-
-
-async def process_article(url, title, hn_comments):
-    'Fetch and process a single article'
-    # Check if URL has already been summarized
-    existing_summary = summaries(where=f"url='{url}'")
-    if existing_summary: return existing_summary[0]
-
-    # Fetch article content
+async def refresh():
+    base = 'https://hacker-news.firebaseio.com/v0'
     async with aiohttp.ClientSession() as session:
-        try:
-            async with session.get(url) as response:
-                html = await response.text()
-                soup = BeautifulSoup(html, 'html.parser')
+        async with session.get(f'{base}/topstories.json') as r: ids = await r.json()
+        for story_id in ids[:30]:
+            try:
+                async with session.get(f'{base}/item/{story_id}.json') as r: story = await r.json()
+                if story and story.get('url'): await process_article(session, story)
+            except Exception as e: print(f"Failed to process HN story {story_id}", e)
 
-                # Extract image
-                og_image = soup.find('meta', property='og:image')
-                image_url = og_image['content'] if og_image else None
+async def article_image(session, soup):
+    tag = soup.find('meta', property='og:image')
+    if not tag or not (url := tag.get('content')): return
+    try:
+        async with session.get(url, timeout=3) as r:
+            if r.status == 200: return url
+    except (aiohttp.ClientError, TimeoutError): return
 
-                # Check that image URL resolves
-                if image_url:
-                    async with session.get(image_url,
-                        timeout=3) as image_response:
-                        if image_response.status != 200: image_url = None
+async def process_article(session, story):
+    url = story['url']
+    if summaries('url=?', [url]): return
+    async with session.get(url) as r: soup = BeautifulSoup(await r.text(), 'html.parser')
+    for tag in soup(['script', 'style']): tag.decompose()
+    summary = await summarize_text(' '.join(soup.stripped_strings))
+    print(f"Summary for {url}:\n", summary)
+    summaries.upsert(url=url, title=story['title'], summary=summary, image_url=await article_image(session, soup),
+        hn_comments=f"https://news.ycombinator.com/item?id={story['id']}", created_at=time.time())
 
-                # Extract main text (https://pypi.org/project/html2text/ may be better)
-                for tag in soup(["script", "style"]): tag.decompose()
-                text = ' '.join(soup.stripped_strings)
-
-                # Summarize
-                summary = await summarize_text(text)
-                print(f"Summary for {url}:\n", summary)
-
-                # Save to database
-                summaries.upsert(Summary(url=url, title=title, summary=summary, image_url=image_url, hn_comments=hn_comments,
-                    created_at=time.time()))
-        except aiohttp.ClientError as e: print(f"Network error occurred: {e}")
-        except Exception as e: print(f"An unexpected error occurred: {e}")
-
-
-# In a thread we fetch the latest HN stories every hour
 @app.startup(bg=True)
 async def update_summaries():
     while True:
-        try: stories = await fetch_hn_stories()
-        except:
-            print("Failed to fetch HN stories", e)
-            await asyncio.sleep(3600)
-            continue
-        for story in stories: await process_article(story['url'], story['title'], f"https://news.ycombinator.com/item?id={story['id']}")
-        await asyncio.sleep(3600)  # Update every hour
+        try: await refresh()
+        except Exception as e: print("Failed to fetch HN stories", e)
+        await asyncio.sleep(3600)
 
 
 serve()
