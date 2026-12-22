@@ -238,27 +238,23 @@ def _save_replay(game):
         by_image = defaultdict(list)
         for g in guesses('game=?', [game.id]): by_image[g.drawing_fn].append(f"{g.guesser}: {g.guess}")
         if not by_image: return
-        images = drawings('game=?', [game.id])
+        images = drawings('game=?', [game.id], order_by='id')
+
+    captions = [(img.fn, by_image[img.fn]) for img in images if img.fn in by_image]
+    last = images[-1].fn
+    captions.append((last, [*by_image[last], f"Word was: {game.word}"]))
 
     font = ImageFont.truetype("font.ttf", 20)
     frames = []
-    for img in images:
-        lines = by_image.get(img.fn, [])
-        last = img is images[-1]
-        if not (lines or last): continue
+    for fn, lines in captions:
         frame = PILImage.new('RGB', (840, 512), color='white')
-        with PILImage.open(img.fn) as pic: frame.paste(pic.resize((512, 512)), (0, 0))
+        with PILImage.open(fn) as pic: frame.paste(pic.resize((512, 512)), (0, 0))
         draw = ImageDraw.Draw(frame)
         for i, text in enumerate(lines): draw.text((532, 10+i*30), text, font=font, fill='black')
-        if lines: frames.append(frame)
-        if last:
-            draw.text((532, 10+len(lines)*30), "Word was: "+game.word, font=font, fill='black')
-            frames.append(frame)
+        frames.append(frame)
 
-    gif_path = None
-    if len(frames)>1:
-        gif_path = f"data/images/game_{game.id}.gif"
-        frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=1000, loop=0)
+    gif_path = f"data/images/game_{game.id}.gif"
+    frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=1000, loop=0)
     with db_lock: games.update(id=game.id, game_gif=gif_path, approved=True)
 
 # Get the image from a canvas and process it
