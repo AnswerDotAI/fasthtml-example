@@ -1,7 +1,7 @@
 from fasthtml.common import *
 from fasthtml.pico import *
 
-app,rt,todos,Todo = fast_app('data/todos.db', id=int, title=str, done=bool, pk='id')
+app,rt,todos,Todo = fast_app('data/todos.db', tbls={'items': dict(id=int, title=str, done=bool, pk='id')})
 
 id_curr = 'current-todo'
 def tid(id): return f'todo-{id}'
