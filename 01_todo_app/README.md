@@ -27,17 +27,21 @@ FastHTML makes it easy to set up a database-backed application:
 app,rt,todos,Todo = fast_app(
     'data/todos.db',
     hdrs=[Style(':root { --pico-font-size: 100%; }')],
-    id=int, title=str, done=bool, pk='id')
+    id=int, task=str, done=bool, pk='id')
 ```
 
-This single line sets up our app, routing, database connection, and Todo data model model using the `fast_app` function. However, you can use the standard `FastHTML` class to set up your app and `database` function from [`fastlite`](https://github.com/AnswerDotAI/fastlite) to create your database manually.
+`fast_app` returns the app, its route decorator, the `items` table and a dataclass for its rows. The input field and the column both use the name `task`. To name a column `title`, put it inside `tbls=` as in [todos1](../todos1/main.py). At the top level, `title` sets the page title.
+
+You can also set up the same table with [Fastlite](https://github.com/AnswerDotAI/fastlite):
 
 ```python
+from fastlite import database
 app = FastHTML(hdrs=[Style(':root { --pico-font-size: 100%; }')])
 rt = app.route
-db = database('todos.db')
-if 'Todo' not in db.t: db.t['Todo'].create(id=int, title=str, done=bool, pk='id')
-Todo = db.t['Todo'].dataclass()
+db = database('data/todos.db')
+todos = db.t['items']
+todos.create(id=int, task=str, done=bool, pk='id', transform=True)
+Todo = todos.dataclass()
 ```
 
 ### Todo Item Rendering
@@ -47,20 +51,20 @@ Each todo item is rendered as an HTML component:
 ```python
 @patch
 def __ft__(self:Todo):
-    ashow = AX(self.title, retr.to(id=self.id), id_curr)
+    ashow = AX(self.task, retr.to(id=self.id), id_curr)
     aedit = AX('edit',     edit.to(id=self.id), id_curr)
     dt = ' ✅' if self.done else ''
     return Li(ashow, dt, ' | ', aedit, id=tid(self.id))
 ```
 
-This method defines how each Todo object is displayed, including its title, completion status, and edit link. We are taking advantage of monkey patching via the `@patch` decorator to add new functionality to the Todo class. If you want to learn more about monkey patching, check out this [article](https://en.wikipedia.org/wiki/Monkey_patch).
+FastHTML calls `Todo.__ft__` when it renders a row. The `@patch` decorator adds this method to the generated class.
 
 ### Adding New Todos
 
 Here is how we setup the form for adding new todos:
 
 ```python
-def mk_input(**kw): return Input(id="new-title", name="title", placeholder="New Todo", **kw)
+def mk_input(**kw): return Input(id="new-task", name="task", placeholder="New Todo", required=True, **kw)
 
 @rt
 def index():
@@ -81,7 +85,7 @@ Editing a todo item is handled by this route which takes the todo's id as a para
 ```python
 @rt
 def edit(id:int):
-    res = Form(Group(Input(id="title"), Button("Save")),
+    res = Form(Group(Input(id="task"), Button("Save")),
         Hidden(id="id"), CheckboxX(id="done", label='Done'),
         hx_post=replace, hx_swap="outerHTML", target_id=tid(id), id="edit")
     return fill_form(res, todos.get(id))
