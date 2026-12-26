@@ -1,6 +1,7 @@
 from fasthtml.common import *
 from fastlite import database
 from collections import OrderedDict, defaultdict
+from operator import indexOf
 import threading, time, sys, pathlib, random, uuid, base64
 from PIL import Image as PILImage
 from PIL import ImageDraw, ImageFont
@@ -111,19 +112,28 @@ def index(session):
           active_area(session),
           cls='content'))
 
-@rt
-def active_area(session, last_game_id:int=None):
-    sid = session['sid']
+def _queue_status(sid):
+    "Advance the queue and return this player's game or wait details."
     with db_lock:
         now = time.time()
-        for player in list(player_queue):
-            if now - player_queue[player] > 60: del player_queue[player]
+        stale = [player for player,seen in player_queue.items() if now - seen > 60]
+        for player in stale: del player_queue[player]
         if sid in player_queue: player_queue[sid] = now
         while player_queue and len(active_games) < max_concurrent_games:
             player, _ = player_queue.popitem(last=False)
             active_games[player] = games.insert(Game(word=random.choice(words), player=player, start_time=now))
-        active_game = active_games.get(sid)
-        waiting, current = list(player_queue), list(active_games.values())
+        if sid not in player_queue: return active_games.get(sid), None
+        pos, count = indexOf(player_queue, sid)+1, len(player_queue)
+        remaining = sorted(game_max_duration + g.start_time - now for g in active_games.values())
+        estimate = int(remaining[pos-1]) if pos < max_concurrent_games else game_max_duration * count / max_concurrent_games
+        return None, (pos, count, estimate)
+
+def _play(label, **kwargs):
+    return Form(Button(label, type="submit", **kwargs), hx_post="/join", hx_target="#active-area", hx_swap="outerHTML")
+
+@rt
+def active_area(session, last_game_id:int=None):
+    active_game, waiting = _queue_status(session['sid'])
     if active_game:
         return Div(
             H2("Now Drawing: " + active_game.word, id="active-header"),
@@ -142,14 +152,12 @@ def active_area(session, last_game_id:int=None):
                 cls="actcontainer"),
             id="active-area")
 
-    if sid in waiting:
-        pos = waiting.index(sid)
-        remaining = sorted(game_max_duration + g.start_time - time.time() for g in current)
-        estimate = int(remaining[pos]) if pos+1 < max_concurrent_games else game_max_duration * len(waiting) / max_concurrent_games
+    if waiting:
+        pos, count, estimate = waiting
         return Div(
             P("Game(s) full. You have been added to the queue."),
-            P(f"You are #{pos+1} in the queue."),
-            P(f'There are {len(waiting)} players in the queue in total.'),
+            P(f"You are #{pos} in the queue."),
+            P(f'There are {count} players in the queue in total.'),
             P(f"Estimated wait time:{estimate} seconds."),
             hx_trigger="every 1s", hx_get="/active_area",
             hx_target="#active-area", hx_swap="outerHTML",
@@ -166,8 +174,7 @@ def active_area(session, last_game_id:int=None):
                 Div(nickname_form(session, game), id='nickname-area'),
                 A(Button("View game summary",  style=btn_style), href=f"/game_summary?game_id={last_game_id}",
                     style="border-bottom: 0px;"),
-                Form(Button("Play Again!",type="submit", style=btn_style), hx_post="/join",
-                    hx_target="#active-area",hx_swap="outerHTML"),
+                _play("Play Again!", style=btn_style),
                 style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;"),
             id="active-area")
 
@@ -176,8 +183,7 @@ def active_area(session, last_game_id:int=None):
         style="max-width: 600px; margin: 0 auto; text-align: center;")
     return Div(Br(), intro, Br(),
         P("Are you ready?"),
-        Form(Button("Play Game!",type="submit"), hx_post="/join",
-            hx_target="#active-area",hx_swap="outerHTML"),
+        _play("Play Game!"),
         id="active-area")
 
 @rt
@@ -214,8 +220,7 @@ def endgame(session):
     if not (game := active_games.get(session['sid'])):
         # Usually here after the countdown ends
         return Div(Br(), P("You ran out of time!"),
-            Form(Button("Play Again?",type="submit"), hx_post="/join",
-                hx_target="#active-area",hx_swap="outerHTML"),
+            _play("Play Again?"),
             id="active-area")
 
     end_game(game)
