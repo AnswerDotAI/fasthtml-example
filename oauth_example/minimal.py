@@ -10,8 +10,8 @@ app,rt = fast_app()
 def index(): return P("Login link: ", A("click here", href=client.login_link(redirect_uri)))
 
 @rt
-def redirect(request, code:str):
-    info = client.retr_info(code, redirect_uri)
+async def redirect(request, code:str):
+    info = await client.retr_info(code, redirect_uri)
     return H1("Profile info"), P(json.dumps(info))
 
 serve()

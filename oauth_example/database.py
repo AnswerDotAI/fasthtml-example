@@ -57,22 +57,17 @@ def logout(session):
 
 # The redirect page is where the user is sent after logging in.
 @rt
-def auth_redirect(code: str, request, session, state: str = None):
+async def auth_redirect(code: str, request, session, state: str = None):
     redir = redir_url(request, redir_path)
     if not code: return "No code provided!"
-    print(f"code: {code}")
     print(f"state: {state}") # Not used in this example.
     try:
         # The code can be used once, to get the user info:
-        info = client.retr_info(code, redir)
+        info = await client.retr_info(code, redir)
         print(f"info: {info}")
-        # Use client.retr_id(code) directly if you just want the id, otherwise get the id with:
+        # Use await client.retr_id(code, redir) directly if you just want the id, otherwise get the id with:
         user_id = info[client.id_key]
         print(f"User id: {user_id}")
-        # Access token (populated after retr_info or retr_id) - unique to this user,
-        # and sometimes used to revoke the login. Not used in this case.
-        token = client.token["access_token"]
-        print(f"access_token: {token}")
 
         # We put the user_id in the session, so we can use it later.
         session['user_id'] = user_id
