@@ -81,7 +81,7 @@ The authentication flow follows these steps:
    @rt(redir_path)
    async def redirect(request, code:str, state:str=None):
        redir = redir_url(request, redir_path)
-       auth = cli.retr_id(code, redir)
+       auth = await cli.retr_id(code, redir)
        if state and state in pc_store:
            pc_store[state] = auth
            if auth not in users: users.insert(User(auth=auth))
