@@ -47,6 +47,8 @@ Sending user drawings to a multi-modal AI model for continuous captioning.
 
 The remaining examples are a collection of smaller demos and utilities showcasing various features of FastHTML. These are proof-of-concepts and demos rather than full-fledged applications, but should still show some useful patterns and techniques you can use in your own projects.
 
+[Stock simulation](stock_simulation/) runs a calculation in a separate process. Refresh the page to check the same job, or let HTMX update the result. No API key required.
+
 ## Running the Apps
 
 Each app is contained in its own directory. To run an app:
